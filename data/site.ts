@@ -16,7 +16,9 @@ export const siteConfig = {
     email: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "elloram.march@gmail.com",
     // International format without "+" or spaces, e.g. 919876543210
     whatsapp: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "",
-    location: "India · Working with clients remotely",
+    // Shown in the contact section and footer, and used in search-engine data.
+    location: "Old Madras Road, Bangalore, India",
+    locationNote: "Working with clients in Bangalore and remotely worldwide",
   },
   social: {
     linkedin: process.env.NEXT_PUBLIC_LINKEDIN_URL || "https://www.linkedin.com/in/ellora-mukherjee-10817132/",

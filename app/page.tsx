@@ -18,7 +18,14 @@ export default function HomePage() {
     url: siteConfig.url,
     image: `${siteConfig.url}/images/profile.jpg`,
     founder: { "@type": "Person", name: "Ellora", jobTitle: "Software Developer & AI Automation Consultant" },
-    areaServed: "Worldwide",
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: "Old Madras Road",
+      addressLocality: "Bangalore",
+      addressRegion: "Karnataka",
+      addressCountry: "IN",
+    },
+    areaServed: ["Bangalore", "Worldwide"],
     serviceType: ["Web Development", "CRM Solutions", "AI Agents", "RAG Knowledge Systems", "Business Automation"],
   };
 

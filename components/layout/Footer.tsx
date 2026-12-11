@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Mail, MessageCircle } from "lucide-react";
+import { Mail, MapPin, MessageCircle } from "lucide-react";
 import { LinkedinIcon as Linkedin } from "@/components/ui/BrandIcons";
 import { LogoMark } from "@/components/navigation/LogoMark";
 import { siteConfig, whatsappLink } from "@/data/site";
@@ -45,6 +45,10 @@ export function Footer() {
           >
             {siteConfig.contact.email}
           </a>
+          <p className="mt-3 flex items-center gap-2 text-[15px] text-muted">
+            <MapPin size={15} strokeWidth={1.4} className="text-accent-dark" aria-hidden />
+            {siteConfig.contact.location}
+          </p>
         </div>
 
         <nav aria-label="Footer navigation" className="md:col-span-3">

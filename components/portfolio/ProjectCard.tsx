@@ -55,7 +55,7 @@ export function ProjectCard({ project }: { project: Project }) {
           ))}
         </ul>
         <div className="mt-auto flex flex-wrap items-center gap-x-7 gap-y-3 pt-6 text-[12px] font-medium uppercase tracking-[0.16em]">
-          {viewUrl ? (
+          {viewUrl && (
             <a
               href={viewUrl}
               target="_blank"
@@ -64,8 +64,6 @@ export function ProjectCard({ project }: { project: Project }) {
             >
               View Project <ArrowUpRight size={14} strokeWidth={1.5} aria-hidden />
             </a>
-          ) : (
-            <span className="text-muted">Demo link coming soon</span>
           )}
           {project.liveUrl && project.githubUrl && (
             <a

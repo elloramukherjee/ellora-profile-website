@@ -58,13 +58,16 @@ export const projects: Project[] = [
   {
     slug: "ai-automation-workflows",
     title: "AI Automation Workflows",
-    subtitle: "Workflow Automation Demonstrations",
+    subtitle: "AI Gmail Inbox Triage Assistant",
     description:
-      "A collection of n8n demonstration workflows — Gmail triage, lead capture to CRM, document processing and AI-generated replies.",
+      "An n8n workflow that reads every new email, skips ones already handled, uses AI to classify and prioritise it, applies Gmail labels, saves a suggested reply as a draft for review and logs each result to Google Sheets.",
     categories: ["Automation", "AI Solutions"],
-    tech: ["n8n", "Gmail API", "Gemini API", "REST APIs"],
+    tech: ["n8n", "Gmail API", "OpenAI API", "Google Sheets"],
     status: "Concept / Demo",
-    image: "/images/projects/automation.svg",
+    image: "/images/projects/automation-poster.jpg",
+    video: "/videos/automation.mp4",
+    // Reference: n8n workflow "AI Gmail Inbox Triage Assistant"
+    // https://elloramuk.app.n8n.cloud/workflow/bCfA0WfmA9khVDuG (editor link, needs n8n login, so not shown to visitors)
     liveUrl: undefined,
     githubUrl: undefined,
   },

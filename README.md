@@ -57,7 +57,7 @@ public/images/ profile.jpg · projects/*.svg
 
 ### Editing content
 - **Contact details and social links:** set them in `.env.local` (`NEXT_PUBLIC_*`) or edit `data/site.ts`. The WhatsApp button appears only when `NEXT_PUBLIC_WHATSAPP_NUMBER` is set.
-- **Projects:** edit `data/projects.ts`. Add a screenshot to `public/images/projects/`. A project with no `liveUrl` or `githubUrl` shows "Demo link coming soon". Each project has a status label (`Live Demo`, `In Development` or `Concept / Demo`) so demos are clearly marked. The current images are designed placeholders; replace them with real screenshots (1600×1000 works well).
+- **Projects:** edit `data/projects.ts`. Add a screenshot to `public/images/projects/`. A project with no `liveUrl` or `githubUrl` hides the "View Project" link and shows only "Enquire about similar". Each project has a status label (`Live Demo`, `In Development` or `Concept / Demo`) so demos are clearly marked. The current images are designed placeholders; replace them with real screenshots (1600×1000 works well).
 - **Testimonials:** add **real** testimonials only, to `data/testimonials.ts`. While the list is empty, the site shows an invitation section instead.
 - **Profile photo:** `public/images/profile.jpg` is a copy of `Ellora_photo.jpg`, with no edits or filters. The crop is set in `components/sections/ProfilePhoto.tsx`. The source is only 639×639 px, so a higher-resolution original will look sharper on retina screens. Replace the file with the same name to use one.
 - **Privacy and Terms:** these pages are templates. Review them for your jurisdiction (for example, India's DPDP Act) before launch.

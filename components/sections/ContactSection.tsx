@@ -1,4 +1,4 @@
-import { Mail, MessageCircle } from "lucide-react";
+import { Mail, MapPin, MessageCircle } from "lucide-react";
 import { Reveal } from "@/components/ui/Reveal";
 import { BookingForm } from "@/components/forms/BookingForm";
 import { siteConfig, whatsappLink } from "@/data/site";
@@ -49,6 +49,13 @@ export function ContactSection({ asPage = false, defaultService }: { asPage?: bo
                 Message on WhatsApp
               </a>
             )}
+            <p className="flex items-start gap-3 text-ink">
+              <MapPin size={17} strokeWidth={1.4} className="mt-[3px] shrink-0 text-accent-dark" aria-hidden />
+              <span>
+                {siteConfig.contact.location}
+                <span className="block text-[14px] text-muted">{siteConfig.contact.locationNote}</span>
+              </span>
+            </p>
           </div>
         </Reveal>
 
