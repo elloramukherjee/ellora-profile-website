@@ -2,10 +2,10 @@
  * One-time helper: obtain a Gmail API refresh token via OAuth 2.0 (loopback flow).
  *
  * Usage:
- *   1. Put GMAIL_CLIENT_ID and GMAIL_CLIENT_SECRET in .env.local
+ *   1. Put GMAIL_CLIENT_ID and GMAIL_CLIENT_SECRET in .env (or .env.local)
  *   2. npm run gmail:token
  *   3. Open the printed URL, sign in with the Gmail account that will SEND emails, allow access
- *   4. Copy the printed GMAIL_REFRESH_TOKEN into .env.local
+ *   4. The refresh token is saved into that env file automatically (never printed)
  *
  * Requests only the narrow `gmail.send` scope.
  */
@@ -27,7 +27,7 @@ for (const file of [".env.local", ".env"]) {
 
 const { GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET } = process.env;
 if (!GMAIL_CLIENT_ID || !GMAIL_CLIENT_SECRET) {
-  console.error("Set GMAIL_CLIENT_ID and GMAIL_CLIENT_SECRET in .env.local first.");
+  console.error("Set GMAIL_CLIENT_ID and GMAIL_CLIENT_SECRET in .env (or .env.local) first.");
   process.exit(1);
 }
 
@@ -54,8 +54,15 @@ const server = http.createServer(async (req, res) => {
     if (!tokens.refresh_token) {
       console.error("\nNo refresh token returned. Remove the app at https://myaccount.google.com/permissions and run again.");
     } else {
-      console.log("\nAdd this line to .env.local (keep it secret):\n");
-      console.log(`GMAIL_REFRESH_TOKEN=${tokens.refresh_token}\n`);
+      // Write the token straight into the env file so it is never printed to the terminal.
+      const target = [".env.local", ".env"].find((f) => fs.existsSync(f)) ?? ".env";
+      const text = fs.existsSync(target) ? fs.readFileSync(target, "utf8") : "";
+      const line = `GMAIL_REFRESH_TOKEN=${tokens.refresh_token}`;
+      const updated = /^GMAIL_REFRESH_TOKEN=.*$/m.test(text)
+        ? text.replace(/^GMAIL_REFRESH_TOKEN=.*$/m, line)
+        : `${text.replace(/\s*$/, "")}\n${line}\n`;
+      fs.writeFileSync(target, updated);
+      console.log(`\nSaved GMAIL_REFRESH_TOKEN to ${target}. Keep that file secret.\n`);
     }
   } catch (e) {
     res.end("Token exchange failed. See terminal.");
