@@ -1,0 +1,64 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 96px;
+    -webkit-text-size-adjust: 100%;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body {
+    @apply bg-white font-sans text-ink antialiased;
+    font-feature-settings: "ss01", "cv11";
+  }
+  h1, h2, h3, h4 {
+    @apply font-serif font-medium tracking-tight text-ink;
+  }
+  ::selection {
+    @apply bg-beige text-ink;
+  }
+  :focus-visible {
+    @apply outline-none ring-2 ring-accent ring-offset-2 ring-offset-white;
+  }
+}
+
+@layer components {
+  .eyebrow {
+    @apply inline-flex items-center gap-3 font-sans text-[11px] font-medium uppercase tracking-widest2 text-accent-dark;
+  }
+  .eyebrow::before {
+    content: "";
+    @apply block h-px w-8 bg-accent;
+  }
+  .section {
+    @apply py-16 md:py-20;
+  }
+  .card {
+    @apply border border-line bg-white transition-all duration-500;
+  }
+  .field-label {
+    @apply mb-2 block text-[12px] font-medium uppercase tracking-[0.14em] text-ink;
+  }
+  .field {
+    @apply w-full rounded-none border-0 border-b border-line bg-transparent px-0 py-3 text-[15px] text-ink placeholder:text-[#A3A09B] transition-colors focus:border-accent focus:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0;
+  }
+  .field[aria-invalid="true"] {
+    @apply border-red-700/70;
+  }
+  .field-error {
+    @apply mt-2 text-[13px] text-red-800;
+  }
+}
+
+/* Native select arrow replacement */
+select.field {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23846A43' stroke-width='1.5'%3E%3Cpath d='M2 4.5l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 2px center;
+  padding-right: 1.5rem;
+}
