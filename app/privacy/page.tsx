@@ -9,8 +9,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage title="Privacy Policy" updated="December 2026">
       <p>
-        This policy explains how personal information submitted through this website is collected and used. This
-        template should be reviewed before publication.
+        This policy explains how personal information submitted through this website is collected and used.
       </p>
       <h2>Information collected</h2>
       <p>When you request a discovery call, the following details are collected:</p>

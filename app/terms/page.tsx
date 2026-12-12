@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Terms", alternates: { canonical: "/t
 export default function TermsPage() {
   return (
     <LegalPage title="Terms of Use" updated="December 2026">
-      <p>By using this website you agree to these terms. This template should be reviewed before publication.</p>
+      <p>By using this website you agree to these terms.</p>
       <h2>Discovery call requests</h2>
       <p>
         Submitting the booking form sends a <strong>request</strong> for a call. It is not a confirmed appointment until
