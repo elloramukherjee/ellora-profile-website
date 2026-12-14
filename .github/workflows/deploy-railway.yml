@@ -1,0 +1,35 @@
+# Deploys the site to Railway on every push to main.
+# Needs a repository secret RAILWAY_TOKEN: a Railway *project token* for the
+# "production" environment of the ellora-profile-website project
+# (Railway → project → Settings → Tokens).
+name: Deploy to Railway
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Only the newest push deploys; an older run still in progress is cancelled.
+concurrency:
+  group: railway-production
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    container: ghcr.io/railwayapp/cli:latest
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+      SERVICE_ID: 48911008-aa78-4bed-a2e1-25f3e67c659b # ellora-profile-website
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the token is set
+        run: |
+          if [ -z "$RAILWAY_TOKEN" ]; then
+            echo "::error::RAILWAY_TOKEN secret is missing. Add a Railway project token in the repo's Actions secrets."
+            exit 1
+          fi
+
+      - name: Deploy
+        run: railway up --service "$SERVICE_ID" --ci
