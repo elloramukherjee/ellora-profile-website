@@ -1,4 +1,11 @@
+import dns from "node:dns";
 import mongoose from "mongoose";
+
+// Optional, for local development only: some networks' DNS cannot resolve the
+// "mongodb+srv" records Atlas uses. Example: MONGODB_DNS_SERVERS=8.8.8.8,1.1.1.1
+if (process.env.MONGODB_DNS_SERVERS) {
+  dns.setServers(process.env.MONGODB_DNS_SERVERS.split(",").map((s) => s.trim()).filter(Boolean));
+}
 
 /**
  * Cached MongoDB connection, reused across hot reloads in development

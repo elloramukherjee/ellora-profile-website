@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "gmail:token": "node scripts/get-gmail-refresh-token.mjs"
+    "gmail:token": "node scripts/get-gmail-refresh-token.mjs",
+    "crm:setup": "node scripts/crm-setup.mjs",
+    "test:crm": "node scripts/test-crm.mjs"
   },
   "dependencies": {
     "@googleapis/gmail": "^22.1.0",

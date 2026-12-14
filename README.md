@@ -167,3 +167,23 @@ Verified during development (production build, with a temporary local MongoDB):
 - [ ] WhatsApp button appears once `NEXT_PUBLIC_WHATSAPP_NUMBER` is set
 - [ ] LinkedIn link in the footer opens the right profile
 - [ ] Lighthouse run on the deployed site
+
+## CRM admin login
+
+The private CRM lives at `/admin/crm`. There is one administrator account and no default password.
+
+1. In the project folder, in your own terminal, run `npm run crm:setup`. It asks for your email and a password
+   (at least 12 characters, not shown as you type) and writes `CRM_ADMIN_EMAIL`, `CRM_ADMIN_PASSWORD_HASH`,
+   `CRM_SESSION_SECRET` and `CRM_ENCRYPTION_KEY` to your env file. Only a scrypt hash of the password is stored.
+2. Copy those four values to the Railway service variables, then redeploy.
+3. Sign in at `/admin/login`.
+
+Run `npm run crm:setup` again any time to change the password (then update `CRM_ADMIN_PASSWORD_HASH` on Railway).
+Sessions last 12 hours by default (`CRM_SESSION_HOURS`). Sign-in locks for 15 minutes after 5 failed attempts.
+
+### CRM tests
+
+`npm run test:crm` builds the app, starts it against a separate `ellora_test` database with a throwaway admin
+login, runs the end-to-end tests in `tests/crm/`, then deletes the test database. Gmail, Gemini and WhatsApp
+are switched off during tests, so nothing is ever sent.
+

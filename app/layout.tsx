@@ -6,6 +6,7 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { FloatingActions } from "@/components/layout/FloatingActions";
 import { Providers } from "@/components/layout/Providers";
+import { SiteChrome } from "@/components/layout/SiteChrome";
 
 const serif = Cormorant_Garamond({
   subsets: ["latin"],
@@ -68,10 +69,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         <Providers>
-          <Header />
-          <main id="main">{children}</main>
-          <Footer />
-          <FloatingActions />
+          <SiteChrome
+            header={<Header />}
+            footer={
+              <>
+                <Footer />
+                <FloatingActions />
+              </>
+            }
+          >
+            {children}
+          </SiteChrome>
         </Providers>
       </body>
     </html>

@@ -20,3 +20,18 @@ export function rateLimit(key: string, limit = 5, windowMs = 60 * 60 * 1000): bo
   }
   return true;
 }
+
+/** Peek: true when `key` already has `limit` hits inside the window (does not add a hit). */
+export function isLimited(key: string, limit: number, windowMs: number): boolean {
+  const now = Date.now();
+  const recent = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
+  hits.set(key, recent);
+  return recent.length >= limit;
+}
+
+/** Record one hit for `key` (for example a failed login), without checking a limit. */
+export function recordHit(key: string): void {
+  const list = hits.get(key) ?? [];
+  list.push(Date.now());
+  hits.set(key, list);
+}
