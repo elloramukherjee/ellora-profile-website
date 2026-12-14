@@ -24,6 +24,9 @@ const BookingSchema = new Schema(
       admin: { type: String, enum: ["pending", "sent", "failed", "skipped"], default: "pending" },
       visitor: { type: String, enum: ["pending", "sent", "failed", "skipped"], default: "pending" },
     },
+    // Set once the booking has been added to the CRM (contact + lead).
+    crmContactId: { type: Schema.Types.ObjectId, default: null },
+    crmLeadId: { type: Schema.Types.ObjectId, default: null },
   },
   { timestamps: true, collection: "bookings" },
 );

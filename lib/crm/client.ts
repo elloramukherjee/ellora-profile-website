@@ -44,7 +44,12 @@ export async function api<T = Record<string, any>>(url: string, { method = "GET"
 
   const data = await res.json().catch(() => null);
   if (!res.ok || !data?.ok) {
-    throw new ApiError(data?.error ?? `Request failed (${res.status}).`, res.status, data?.fieldErrors);
+    const err = new ApiError(data?.error ?? `Request failed (${res.status}).`, res.status, data?.fieldErrors);
+    // Keep extra details the server sent (for example the matching contact on a duplicate).
+    if (data && typeof data === "object") {
+      for (const [k, v] of Object.entries(data)) if (!["ok", "error", "fieldErrors"].includes(k)) (err as unknown as Record<string, unknown>)[k] = v;
+    }
+    throw err;
   }
   return data as T;
 }

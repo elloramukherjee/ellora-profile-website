@@ -2,6 +2,7 @@ import "server-only";
 import { connectToDatabase } from "@/lib/mongodb";
 import { Booking } from "@/models/Booking";
 import { sendBookingEmails } from "@/services/emailService";
+import { recordBookingInCrm } from "@/services/crm/websiteIntake";
 import type { BookingRequest } from "@/lib/validation";
 
 export type CreateBookingResult =
@@ -51,6 +52,14 @@ export async function createBooking(input: BookingRequest): Promise<CreateBookin
     await Booking.updateOne({ _id: id }, { $set: { emailStatus } });
   } catch (err) {
     console.error("[booking] could not record email status:", err instanceof Error ? err.message : err);
+  }
+
+  // Add the enquiry to the CRM. Best-effort: a failure here never affects the visitor,
+  // and the booking can be added later from CRM → Settings → "Add website bookings".
+  try {
+    await recordBookingInCrm({ ...data, id });
+  } catch (err) {
+    console.error("[booking] could not add booking to the CRM:", err instanceof Error ? err.message : err);
   }
 
   return { ok: true, id, duplicate: false, emailSent: emailStatus.visitor === "sent" };

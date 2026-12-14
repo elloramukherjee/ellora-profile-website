@@ -69,6 +69,12 @@ export async function db() {
   return mongoose.connection.db;
 }
 
+/** An ObjectId from a string, using the app's own mongoose copy. */
+export async function oid(id) {
+  await db();
+  return new mongoose.Types.ObjectId(String(id));
+}
+
 export async function closeDb() {
   if (mongoose) await mongoose.disconnect();
   mongoose = undefined;

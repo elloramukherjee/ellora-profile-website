@@ -3,6 +3,9 @@ import { Badge, PageHeader, Panel, formatDate } from "@/components/crm/ui";
 import { requireAdminPage } from "@/lib/crm/auth/guard";
 import { connectToDatabase } from "@/lib/mongodb";
 import { AuditLog } from "@/models/crm/AuditLog";
+import { BackfillBookingsButton, CrmSettingsForm } from "@/components/crm/SettingsForms";
+import { getCrmSettings } from "@/services/crm/contactService";
+import { bookingsNotInCrm } from "@/services/crm/websiteIntake";
 
 export const metadata: Metadata = { title: "Settings" };
 export const dynamic = "force-dynamic";
@@ -12,12 +15,22 @@ const ACTION_LABELS: Record<string, string> = {
   "login.failed": "Failed sign-in",
   "login.blocked": "Sign-in blocked (too many attempts)",
   logout: "Signed out",
+  "contact.deleted": "Contact deleted",
+  "lead.deleted": "Lead deleted",
+  "contacts.exported": "Contacts exported",
+  "leads.exported": "Leads exported",
+  "settings.updated": "Settings changed",
+  "bookings.backfilled": "Website bookings added to CRM",
 };
 
 export default async function SettingsPage() {
   const session = await requireAdminPage();
   await connectToDatabase();
-  const events = await AuditLog.find().sort({ createdAt: -1 }).limit(15).lean();
+  const [events, settings, pendingBookings] = await Promise.all([
+    AuditLog.find().sort({ createdAt: -1 }).limit(15).lean(),
+    getCrmSettings(),
+    bookingsNotInCrm(),
+  ]);
 
   return (
     <>
@@ -48,6 +61,15 @@ export default async function SettingsPage() {
             <li>Every change is checked against a per-session CSRF token.</li>
             <li>Sign-in is locked for 15 minutes after 5 failed attempts.</li>
           </ul>
+        </Panel>
+      </div>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <Panel title="Duplicates and follow-ups">
+          <CrmSettingsForm initial={settings} />
+        </Panel>
+        <Panel title="Website bookings">
+          <BackfillBookingsButton pending={pendingBookings} />
         </Panel>
       </div>
 

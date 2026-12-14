@@ -1,7 +1,7 @@
 import "server-only";
 import { NextResponse, type NextRequest } from "next/server";
 import { createHash } from "crypto";
-import { ZodError, type ZodType } from "zod";
+import { ZodError, type ZodTypeAny, type output } from "zod";
 
 /** An error whose message is safe to show to the admin. */
 export class HttpError extends Error {
@@ -42,7 +42,7 @@ export function isSameOrigin(req: NextRequest): boolean {
 }
 
 /** Reads and validates a JSON body with a size limit. */
-export async function readJson<T>(req: NextRequest, schema: ZodType<T>, maxBytes = 100_000): Promise<T> {
+export async function readJson<S extends ZodTypeAny>(req: NextRequest, schema: S, maxBytes = 100_000): Promise<output<S>> {
   if (!req.headers.get("content-type")?.includes("application/json")) {
     throw new HttpError(415, "Unsupported content type.");
   }
@@ -61,7 +61,13 @@ export async function readJson<T>(req: NextRequest, schema: ZodType<T>, maxBytes
 export function errorResponse(err: unknown, context: string) {
   if (err instanceof HttpError) return fail(err.status, err.message, err.extra);
   if (err instanceof ZodError) {
-    return fail(422, "Please check the highlighted fields.", { fieldErrors: err.flatten().fieldErrors });
+    // Key each message by the field it belongs to, so nested bodies like { contact: { name } } map to "name".
+    const fieldErrors: Record<string, string[]> = {};
+    for (const issue of err.issues) {
+      const key = [...issue.path].reverse().find((p) => typeof p === "string") ?? "_form";
+      (fieldErrors[key as string] ??= []).push(issue.message);
+    }
+    return fail(422, "Please check the highlighted fields.", { fieldErrors });
   }
   if (typeof err === "object" && err !== null && (err as { code?: number }).code === 11000) {
     return fail(409, "A record with these details already exists.");
