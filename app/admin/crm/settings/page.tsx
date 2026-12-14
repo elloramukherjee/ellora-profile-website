@@ -6,6 +6,26 @@ import { AuditLog } from "@/models/crm/AuditLog";
 import { BackfillBookingsButton, CrmSettingsForm } from "@/components/crm/SettingsForms";
 import { getCrmSettings } from "@/services/crm/contactService";
 import { bookingsNotInCrm } from "@/services/crm/websiteIntake";
+import { setupStatus } from "@/lib/crm/setup-status";
+import { CircleCheck, CircleDot } from "lucide-react";
+
+function Check({ ok, title, children }: { ok: boolean; title: string; children: React.ReactNode }) {
+  return (
+    <li className="flex gap-3 py-3">
+      {ok ? (
+        <CircleCheck size={18} className="mt-0.5 shrink-0 text-emerald-700" aria-label="Connected" />
+      ) : (
+        <CircleDot size={18} className="mt-0.5 shrink-0 text-accent" aria-label="Not set up" />
+      )}
+      <div>
+        <p className="text-[14px] font-medium text-ink">
+          {title} <span className="font-normal text-muted">· {ok ? "Connected" : "Not connected"}</span>
+        </p>
+        <p className="mt-0.5 text-[13px] leading-relaxed text-muted">{children}</p>
+      </div>
+    </li>
+  );
+}
 
 export const metadata: Metadata = { title: "Settings" };
 export const dynamic = "force-dynamic";
@@ -21,6 +41,7 @@ const ACTION_LABELS: Record<string, string> = {
   "leads.exported": "Leads exported",
   "settings.updated": "Settings changed",
   "bookings.backfilled": "Website bookings added to CRM",
+  "reports.exported": "Reports exported",
 };
 
 export default async function SettingsPage() {
@@ -31,6 +52,7 @@ export default async function SettingsPage() {
     getCrmSettings(),
     bookingsNotInCrm(),
   ]);
+  const status = setupStatus();
 
   return (
     <>
@@ -63,6 +85,16 @@ export default async function SettingsPage() {
           </ul>
         </Panel>
       </div>
+
+      <Panel title="Setup status" className="mt-6" bodyClassName="px-5">
+        <ul className="divide-y divide-line">
+          <Check ok={status.encryptionKey} title="Encryption key">Encrypts Gmail and WhatsApp access tokens before they are stored.</Check>
+          <Check ok={status.gmailSend} title="Booking emails (Gmail sending)">Website bookings send you a notification and the visitor a confirmation.</Check>
+          <Check ok={status.gmailRead} title="Gmail inbox (read-only)">Lets you review emails and import enquiries as contacts and leads.</Check>
+          <Check ok={status.whatsappEnv} title="WhatsApp Business Cloud API">Receives WhatsApp messages sent to your business number.</Check>
+          <Check ok={status.gemini} title="AI sorting (Google Gemini)">Suggests a category and pulls out lead details from emails and messages. Without it, you sort them by hand.</Check>
+        </ul>
+      </Panel>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Panel title="Duplicates and follow-ups">
