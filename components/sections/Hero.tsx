@@ -1,17 +1,35 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, MapPin } from "lucide-react";
 import { LinkButton } from "@/components/ui/Button";
 import { BookCallButton } from "@/components/ui/BookCallButton";
-import { HeroVisual } from "./HeroVisual";
+import { Hero3D } from "./Hero3D";
+import { siteConfig } from "@/data/site";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
 export function Hero() {
   return (
     <section className="relative overflow-hidden bg-ivory">
-      <div className="container grid items-center gap-10 pb-14 pt-10 md:pb-16 md:pt-12 lg:grid-cols-12 lg:gap-10 lg:pb-16 lg:pt-12">
+      {/* soft background: warm glow on the right and a fading grid */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -right-40 -top-40 h-[720px] w-[720px] rounded-full"
+        style={{ background: "radial-gradient(closest-side, rgba(217,201,175,0.45), transparent)" }}
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 opacity-[0.35]"
+        style={{
+          backgroundImage:
+            "linear-gradient(#e6dfd2 1px, transparent 1px), linear-gradient(90deg, #e6dfd2 1px, transparent 1px)",
+          backgroundSize: "56px 56px",
+          maskImage: "radial-gradient(ellipse 70% 60% at 70% 40%, black, transparent 75%)",
+          WebkitMaskImage: "radial-gradient(ellipse 70% 60% at 70% 40%, black, transparent 75%)",
+        }}
+      />
+      <div className="container relative grid items-center gap-10 pb-14 pt-10 md:pb-16 md:pt-12 lg:grid-cols-12 lg:gap-10 lg:pb-16 lg:pt-12">
         <div className="lg:col-span-7">
           <motion.p
             initial={{ opacity: 0, y: 12 }}
@@ -50,9 +68,18 @@ export function Hero() {
             </LinkButton>
             <BookCallButton />
           </motion.div>
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.9, delay: 0.6, ease }}
+            className="mt-8 flex items-center gap-2 text-[13px] text-muted"
+          >
+            <MapPin size={14} strokeWidth={1.5} className="text-accent-dark" aria-hidden />
+            {siteConfig.contact.locationNote}
+          </motion.p>
         </div>
         <div className="lg:col-span-5">
-          <HeroVisual />
+          <Hero3D />
         </div>
       </div>
     </section>

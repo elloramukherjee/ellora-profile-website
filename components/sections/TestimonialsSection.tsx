@@ -10,19 +10,24 @@ import { BookCallButton } from "@/components/ui/BookCallButton";
 export function TestimonialsSection() {
   if (testimonials.length === 0) {
     return (
-      <section aria-labelledby="testimonials-title" className="section bg-beige/60">
-        <Reveal className="container max-w-3xl text-center">
+      <section aria-labelledby="testimonials-title" className="section relative overflow-hidden bg-ink text-white">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute left-1/2 top-0 h-[520px] w-[900px] -translate-x-1/2 -translate-y-1/2 rounded-full"
+          style={{ background: "radial-gradient(closest-side, rgba(180,154,114,0.28), transparent)" }}
+        />
+        <Reveal className="container relative max-w-3xl text-center">
           <Quote size={34} strokeWidth={1} className="mx-auto text-accent" aria-hidden />
-          <p className="eyebrow mt-8 justify-center">Client stories</p>
-          <h2 id="testimonials-title" className="mt-4 text-3xl leading-tight md:text-[2.6rem]">
-            Your project could be the <em className="font-normal text-accent-dark">next story</em> told here.
+          <p className="eyebrow mt-8 justify-center !text-accent-light">Client stories</p>
+          <h2 id="testimonials-title" className="mt-4 text-3xl leading-tight !text-white md:text-[2.6rem]">
+            Your project could be the <em className="font-normal text-accent-light">next story</em> told here.
           </h2>
-          <p className="mx-auto mt-6 max-w-xl leading-relaxed text-ink/70">
+          <p className="mx-auto mt-6 max-w-xl leading-relaxed text-white/70">
             I&rsquo;m building long-term relationships with businesses that want practical, well-crafted technology. If
             that sounds like you, I&rsquo;d love to hear what you&rsquo;re working on.
           </p>
           <div className="mt-8 flex justify-center">
-            <BookCallButton label="Start a Conversation" variant="outline" />
+            <BookCallButton label="Start a Conversation" variant="light" />
           </div>
         </Reveal>
       </section>

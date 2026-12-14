@@ -19,7 +19,7 @@ export function ProjectCard({ project }: { project: Project }) {
 
   return (
     <article className="group flex h-full flex-col">
-      <div className="relative aspect-[16/10] overflow-hidden border border-line bg-beige">
+      <div className="relative aspect-[16/10] overflow-hidden border border-line bg-beige transition-shadow duration-700 group-hover:shadow-lift">
         {project.video ? (
           <ProjectVideo
             src={project.video}
