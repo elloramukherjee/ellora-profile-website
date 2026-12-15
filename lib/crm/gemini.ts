@@ -111,17 +111,31 @@ const output = z.object({
 
 type GeminiResponse = { candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[] };
 
+/**
+ * Sorting and short replies need no step-by-step reasoning. Newer Gemini models "think" by default, and those
+ * hidden tokens count against maxOutputTokens, which can cut the answer off. Models that don't accept this
+ * setting answer 400; the request is then repeated once without it.
+ */
+const LOW_THINKING = { thinkingLevel: "minimal" };
+
 async function generate(system: string, userText: string, generationConfig: Record<string, unknown>): Promise<string> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("Gemini is not configured.");
-  let data: GeminiResponse;
-  try {
-    data = await googleFetch(`${GOOGLE.gemini}/models/${encodeURIComponent(geminiModel())}:generateContent`, {
+  const call = (config: Record<string, unknown>) =>
+    googleFetch<GeminiResponse>(`${GOOGLE.gemini}/models/${encodeURIComponent(geminiModel())}:generateContent`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: userText }] }], generationConfig }),
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: userText }] }], generationConfig: config }),
       timeoutMs: 45_000,
     });
+  let data: GeminiResponse;
+  try {
+    try {
+      data = await call({ ...generationConfig, thinkingConfig: LOW_THINKING });
+    } catch (err) {
+      if (!(err instanceof GoogleApiError && err.status === 400 && !/api key/i.test(err.message))) throw err;
+      data = await call(generationConfig);
+    }
   } catch (err) {
     if (err instanceof GoogleApiError) {
       if (err.status === 429) throw new GeminiRateLimited("Gemini's rate limit was reached");

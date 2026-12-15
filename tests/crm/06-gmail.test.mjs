@@ -180,6 +180,7 @@ describe("Gmail: sync and AI sorting", () => {
     const state = await google("/_test/state");
     assert.equal(state.geminiCalls, 4, "only real, non-automated incoming mail is sent to Gemini");
     assert.match(JSON.stringify(state.lastGemini.systemInstruction), /untrusted data/);
+    assert.deepEqual(state.lastGemini.generationConfig.thinkingConfig, { thinkingLevel: "minimal" }, "asks for minimal thinking");
 
     const integ = await d.collection("integrations").findOne({ _id: "gmail" });
     assert.equal(integ.initialSyncDone, true);
@@ -241,6 +242,17 @@ describe("Gmail: sync and AI sorting", () => {
     const later = await syncAll(c);
     assert.ok((await message("m-new4")).ai.analyzedAt, "sorted on the next sync");
     assert.equal(later.last.aiNote ?? "", "");
+  });
+
+  test("a model that rejects the thinking setting is asked again without it", async () => {
+    await google("/_test/gemini", { mode: "nothinking" });
+    const m = await message("m-new4");
+    const r = await c.request(`/api/admin/gmail/messages/${m._id}`, { method: "POST", body: { action: "classify" } });
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    const state = await google("/_test/state");
+    assert.equal(state.lastGemini.generationConfig.thinkingConfig, undefined, "the retry has no thinking setting");
+    assert.equal((await message("m-new4")).ai.error ?? "", "");
+    await google("/_test/gemini", { mode: "ok" });
   });
 });
 
