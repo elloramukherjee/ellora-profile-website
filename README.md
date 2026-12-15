@@ -3,7 +3,22 @@
 A premium, minimal, conversion-focused website for Ellora: web development, AI agents and business automation.
 Its main conversion goal is to get visitors to **book a free discovery call**.
 
-**Stack:** Next.js 14 (App Router) · TypeScript · Tailwind CSS · Framer Motion · Lucide · MongoDB Atlas + Mongoose · Gmail API (OAuth 2.0) · React Hook Form · Zod
+Behind it is a private **CRM** at `/admin/crm`, covering:
+- contacts, leads, the pipeline and follow-ups;
+- discovery calls from the website;
+- a read-only Gmail inbox and a WhatsApp Business inbox, both sorted by AI;
+- Excel/CSV import and reports.
+
+**Live:** https://ellora-profile-website-production.up.railway.app. Every push to `main` deploys to Railway.
+
+**Stack:** Next.js 14 (App Router) · TypeScript · Tailwind CSS · Framer Motion · Lucide · MongoDB Atlas + Mongoose · Gmail API (OAuth 2.0) · Google Gemini · WhatsApp Business Cloud API · SheetJS · React Hook Form · Zod
+
+| Document | For |
+|---|---|
+| This README | The public website: content, booking flow, MongoDB and Gmail sending |
+| [docs/CRM-GUIDE.md](docs/CRM-GUIDE.md) | Using the CRM, screen by screen |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Railway, every setting, connecting Gmail, Gemini and WhatsApp, go-live checklist, troubleshooting |
+| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | CRM code layout, conventions, data model, tests |
 
 ---
 
@@ -11,11 +26,14 @@ Its main conversion goal is to get visitors to **book a free discovery call**.
 
 ```bash
 npm install
-cp .env.example .env.local      # then fill in values (see sections 4 and 5)
-npm run dev                     # http://localhost:3000
+cp .env.example .env            # then fill in values (see sections 4 and 5)
+npm run crm:setup               # optional: create the CRM admin login (run it in your own terminal)
+npm run dev                     # http://localhost:3000, CRM at /admin/login
 ```
 
-The whole site works without credentials. Booking submissions need `MONGODB_URI`. Without it the form shows a friendly error and the server logs the cause. Emails need the Gmail variables. Without them, bookings are still saved and email sending is skipped.
+`.env` and `.env.local` are git-ignored. The scripts use `.env.local` if it exists, otherwise `.env`. Never commit either file.
+
+The public site works without credentials. Booking submissions need `MONGODB_URI`. Without it the form shows a friendly error and the server logs the cause. Emails need the Gmail variables. Without them, bookings are still saved and email sending is skipped.
 
 | Script | Purpose |
 |---|---|
@@ -23,7 +41,9 @@ The whole site works without credentials. Booking submissions need `MONGODB_URI`
 | `npm run build` / `npm start` | Production build / serve |
 | `npm run typecheck` | TypeScript check |
 | `npm run lint` | ESLint |
-| `npm run gmail:token` | One-time helper that gets a Gmail refresh token |
+| `npm run gmail:token` | One-time helper that gets a Gmail refresh token for booking emails |
+| `npm run crm:setup` | Creates or changes the CRM admin login and generates the CRM secrets |
+| `npm run test:crm` | End-to-end CRM tests against a separate test database (see [DEVELOPMENT.md](docs/DEVELOPMENT.md#testing)) |
 
 ---
 
@@ -51,12 +71,15 @@ models/        Booking.ts
 services/      bookingService.ts · emailService.ts (email templates)
 data/          site.ts (contact + social config) · services.ts · projects.ts · testimonials.ts   ← edit these
 types/         index.ts
-scripts/       get-gmail-refresh-token.mjs
+scripts/       get-gmail-refresh-token.mjs · crm-setup.mjs · test-crm.mjs
 public/images/ profile.jpg · projects/*.svg
+docs/          CRM-GUIDE.md · DEPLOYMENT.md · DEVELOPMENT.md
 ```
 
+The CRM lives in `app/admin`, `app/api/admin`, `app/api/webhooks`, `components/crm`, `lib/crm`, `services/crm`, `models/crm` and `tests/crm`. See [DEVELOPMENT.md](docs/DEVELOPMENT.md#layout).
+
 ### Editing content
-- **Contact details and social links:** set them in `.env.local` (`NEXT_PUBLIC_*`) or edit `data/site.ts`. The WhatsApp button appears only when `NEXT_PUBLIC_WHATSAPP_NUMBER` is set.
+- **Contact details and social links:** set them in your env file (`NEXT_PUBLIC_*`) or edit `data/site.ts`. The WhatsApp button appears only when `NEXT_PUBLIC_WHATSAPP_NUMBER` is set.
 - **Projects:** edit `data/projects.ts`. Add a screenshot to `public/images/projects/`. A project with no `liveUrl` or `githubUrl` hides the "View Project" link and shows only "Enquire about similar". Each project has a status label (`Live Demo`, `In Development` or `Concept / Demo`) so demos are clearly marked. The current images are designed placeholders; replace them with real screenshots (1600×1000 works well).
 - **Testimonials:** add **real** testimonials only, to `data/testimonials.ts`. While the list is empty, the site shows an invitation section instead.
 - **Profile photo:** `public/images/profile.jpg` is a copy of `Ellora_photo.jpg`, with no edits or filters. The crop is set in `components/sections/ProfilePhoto.tsx`. The source is only 639×639 px, so a higher-resolution original will look sharper on retina screens. Replace the file with the same name to use one.
@@ -76,6 +99,7 @@ Visitor submits form (React Hook Form + Zod)
    → save to MongoDB `bookings` (status: "Pending")
    → Gmail: admin notification ("New Discovery Call Booking – [Name]", Reply-To set to the visitor)
    → Gmail: visitor acknowledgement ("Thank You for Your Discovery Call Request")
+   → CRM: create or update the contact, add a lead and a reply follow-up (a CRM failure never fails the booking)
    → success response
 ```
 
@@ -97,7 +121,7 @@ Indexes: `submissionId` (unique), `createdAt`, `status + createdAt`, `email + cr
 3. **Network Access** → *Add IP Address*. Add your current IP for local development. For hosts with changing IPs (Railway, Vercel), add `0.0.0.0/0` and rely on a strong password.
 4. **Connect** → *Drivers* → copy the connection string, insert your password, and add the database name:
    `mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net/ellora?retryWrites=true&w=majority`
-5. Put it in `.env.local` as `MONGODB_URI=...`. The `bookings` collection and its indexes are created automatically on the first booking.
+5. Put it in your env file as `MONGODB_URI=...`. The `bookings` collection and its indexes are created automatically on the first booking.
 6. To view bookings, use **Browse Collections** in Atlas, or MongoDB Compass with the same URI.
 
 ---
@@ -110,20 +134,20 @@ Emails are sent **from** the Gmail account that authorises the app (`GMAIL_USER_
 2. **APIs & Services → Library**. Search for **Gmail API** and click **Enable**.
 3. **APIs & Services → OAuth consent screen** (shown as "Google Auth Platform" in newer consoles):
    - User type **External**. Fill in the app name, support email and developer email.
-   - Scopes: add `https://www.googleapis.com/auth/gmail.send`. This is the only scope the app uses.
+   - Scopes: add `https://www.googleapis.com/auth/gmail.send` for booking emails. The CRM's Gmail inbox also needs `gmail.readonly` (see [DEPLOYMENT.md](docs/DEPLOYMENT.md#4-google-cloud-booking-emails-and-gmail-reading)).
    - **Test users:** add the Gmail address that will send the emails.
    - **Publish the app ("In production").** While the app is in *Testing* status, Google expires refresh tokens after **7 days**. Because the app uses a sensitive scope and you are its only user, it will show an "unverified app" warning during your one-time sign-in. Click *Advanced → Go to (app)*. You do not need to complete verification for your own account.
 4. **APIs & Services → Credentials → Create credentials → OAuth client ID**:
    - Application type: **Web application**
    - Authorised redirect URI: `http://localhost:53682/oauth2callback`
-   - Copy the **Client ID** and **Client secret** into `.env.local` as `GMAIL_CLIENT_ID` and `GMAIL_CLIENT_SECRET`.
-5. Run `npm run gmail:token`, open the printed URL, sign in with the sending Gmail account and allow access. Copy the printed `GMAIL_REFRESH_TOKEN=...` into `.env.local`.
+   - Copy the **Client ID** and **Client secret** into your env file as `GMAIL_CLIENT_ID` and `GMAIL_CLIENT_SECRET`.
+5. Run `npm run gmail:token`, open the printed URL, sign in with the sending Gmail account and allow access. Copy the printed `GMAIL_REFRESH_TOKEN=...` into your env file.
 6. Set `GMAIL_USER_EMAIL` (the account you just authorised) and `ADMIN_EMAIL`.
 7. Restart `npm run dev` and submit a test booking. You should receive the admin notification, and the visitor address should receive the acknowledgement.
 
 **Token handling:** the Google OAuth2 client exchanges the refresh token for short-lived access tokens and refreshes them automatically. If the refresh token is revoked or expires, the server logs `invalid_grant` along with instructions. Run `npm run gmail:token` again to get a new one.
 
-**Security:** all credentials stay on the server. They are never prefixed `NEXT_PUBLIC_` and never sent to the browser. `.env*.local` is in `.gitignore`. User input is HTML-escaped in emails and has CR/LF stripped from headers to prevent header injection.
+**Security:** all credentials stay on the server. They are never prefixed `NEXT_PUBLIC_` and never sent to the browser. `.env` and `.env*.local` are in `.gitignore`. User input is HTML-escaped in emails and has CR/LF stripped from headers to prevent header injection.
 
 ---
 
@@ -131,14 +155,18 @@ Emails are sent **from** the Gmail account that authorises the app (`GMAIL_USER_
 
 The app is a standard Node.js Next.js app. Any Node host works.
 
-**Railway** (recommended here, because the in-memory rate limiter suits a single long-running server):
-1. Push the repository to GitHub. Make sure `.env.local` is not committed.
-2. In Railway, create a *New Project → Deploy from GitHub repo*. Railway detects Next.js (build `npm run build`, start `npm start`).
-3. Add every variable from `.env.example` under *Variables*. Set `NEXT_PUBLIC_SITE_URL` to your final domain (used for the sitemap, Open Graph tags and the origin check). `NEXT_PUBLIC_*` values are inlined at build time, so redeploy after changing them.
-4. *Settings → Networking → Generate Domain*, or add your custom domain.
-5. Atlas: allow Railway's egress (`0.0.0.0/0`).
+The site runs on **Railway** as a single long-running Node server, which suits the in-memory rate limiter.
 
-**Vercel:** the app works as-is. The rate limiter is per-instance on serverless, so for stronger limits replace `lib/rateLimit.ts` with Upstash Redis.
+- Every push to `main` deploys automatically through GitHub Actions (`.github/workflows/deploy-railway.yml`).
+- Settings are Railway service variables.
+
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) covers:
+- how deploys and rollbacks work;
+- every variable, and which ones are secret;
+- connecting Gmail, Gemini and WhatsApp;
+- a go-live checklist and troubleshooting.
+
+Hosting on a serverless platform such as Vercel would need a shared store for rate limits (for example Upstash Redis) and longer function timeouts for imports and Gmail syncs.
 
 After you deploy, submit your sitemap (`https://yourdomain/sitemap.xml`) in Google Search Console.
 
@@ -168,22 +196,18 @@ Verified during development (production build, with a temporary local MongoDB):
 - [ ] LinkedIn link in the footer opens the right profile
 - [ ] Lighthouse run on the deployed site
 
-## CRM admin login
+## CRM
 
 The private CRM lives at `/admin/crm`. There is one administrator account and no default password.
 
-1. In the project folder, in your own terminal, run `npm run crm:setup`. It asks for your email and a password
-   (at least 12 characters, not shown as you type) and writes `CRM_ADMIN_EMAIL`, `CRM_ADMIN_PASSWORD_HASH`,
-   `CRM_SESSION_SECRET` and `CRM_ENCRYPTION_KEY` to your env file. Only a scrypt hash of the password is stored.
+1. In the project folder, in your own terminal, run `npm run crm:setup`. It asks for your email and a password (at least 12 characters, hidden as you type). It then writes `CRM_ADMIN_EMAIL`, `CRM_ADMIN_PASSWORD_HASH`, `CRM_SESSION_SECRET` and `CRM_ENCRYPTION_KEY` to your env file. Only a scrypt hash of the password is stored.
 2. Copy those four values to the Railway service variables, then redeploy.
 3. Sign in at `/admin/login`.
 
-Run `npm run crm:setup` again any time to change the password (then update `CRM_ADMIN_PASSWORD_HASH` on Railway).
-Sessions last 12 hours by default (`CRM_SESSION_HOURS`). Sign-in locks for 15 minutes after 5 failed attempts.
+To change the password, run `npm run crm:setup` again, then update `CRM_ADMIN_PASSWORD_HASH` on Railway.
 
-### CRM tests
+- How to use it: [docs/CRM-GUIDE.md](docs/CRM-GUIDE.md)
+- Connecting Gmail, Gemini and WhatsApp: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
+- Code and tests: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
 
-`npm run test:crm` builds the app, starts it against a separate `ellora_test` database with a throwaway admin
-login, runs the end-to-end tests in `tests/crm/`, then deletes the test database. Gmail, Gemini and WhatsApp
-are switched off during tests, so nothing is ever sent.
-
+The tests (`npm run test:crm`) run against a separate `ellora_test` database that is deleted afterwards. A local stand-in replaces Google and Meta during the tests, so no email or WhatsApp message is ever sent.

@@ -8,7 +8,8 @@
  * Safety:
  *  - uses a separate database, "ellora_test", on the same cluster, and deletes it at the end
  *  - uses a throwaway admin login generated here (never your real password)
- *  - blanks the Gmail, Gemini and WhatsApp settings, so no email or message is ever sent
+ *  - blanks the booking-email settings, and points Google (Gmail, Gemini) and Meta (WhatsApp) at a
+ *    local stand-in server (tests/crm/fake-google.mjs), so no email or message is ever sent
  */
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
