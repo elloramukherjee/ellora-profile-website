@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Download, Users } from "lucide-react";
+import { Upload, Users } from "lucide-react";
 import { ContactFormButton } from "@/components/crm/ContactForm";
+import { ExportMenu } from "@/components/crm/ExportMenu";
 import { FilterBar, Pagination } from "@/components/crm/FilterBar";
 import { ContactStatusBadge, SourceBadge } from "@/components/crm/badges";
 import { EmptyState, PageHeader, Panel, btn, formatDate } from "@/components/crm/ui";
@@ -30,9 +31,10 @@ export default async function ContactsPage({ searchParams }: { searchParams: SP 
         description="Everyone you're in touch with, from every channel, in one list."
         actions={
           <>
-            <a href={`/api/admin/contacts/export${exportQs ? `?${exportQs}` : ""}`} className={btn("secondary")}>
-              <Download size={16} aria-hidden="true" /> Export CSV
-            </a>
+            <Link href="/admin/crm/import" className={btn("secondary")}>
+              <Upload size={16} aria-hidden="true" /> Import
+            </Link>
+            <ExportMenu endpoint="/api/admin/contacts/export" query={exportQs} />
             <ContactFormButton />
           </>
         }

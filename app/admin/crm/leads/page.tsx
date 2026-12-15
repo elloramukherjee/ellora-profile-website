@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Download, SquareKanban, Target } from "lucide-react";
+import { SquareKanban, Target } from "lucide-react";
+import { ExportMenu } from "@/components/crm/ExportMenu";
 import { FilterBar, Pagination } from "@/components/crm/FilterBar";
 import { LeadFormButton } from "@/components/crm/LeadForm";
 import { LeadStatusBadge, PriorityBadge, SourceBadge, formatINR } from "@/components/crm/badges";
@@ -42,9 +43,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Record
             <Link href="/admin/crm/pipeline" className={btn("secondary")}>
               <SquareKanban size={16} aria-hidden="true" /> Pipeline board
             </Link>
-            <a href={`/api/admin/leads/export${exportQs ? `?${exportQs}` : ""}`} className={btn("secondary")}>
-              <Download size={16} aria-hidden="true" /> Export CSV
-            </a>
+            <ExportMenu endpoint="/api/admin/leads/export" query={exportQs} />
             <LeadFormButton />
           </>
         }

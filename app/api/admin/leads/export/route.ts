@@ -1,6 +1,7 @@
 import { adminRoute } from "@/lib/crm/auth/guard";
 import { audit } from "@/lib/crm/audit";
 import { csvResponse, toCsv } from "@/lib/crm/csv";
+import { toXlsx, xlsxResponse } from "@/lib/crm/xlsx";
 import { ipHash } from "@/lib/crm/http";
 import { filtersFrom } from "@/lib/crm/params";
 import { LEAD_STATUS_LABELS, PRIORITY_LABELS, SERVICE_LABELS, SOURCE_LABELS, label } from "@/lib/crm/constants";
@@ -41,6 +42,9 @@ export const GET = adminRoute(async (req, { session }) => {
     priority: label(PRIORITY_LABELS, l.priority),
     status: label(LEAD_STATUS_LABELS, l.status),
   }));
-  await audit({ action: "leads.exported", actor: session.email, detail: `${rows.length} rows`, ipHash: ipHash(req) });
-  return csvResponse(`ellora-leads-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(COLUMNS, rows as unknown as Record<string, unknown>[]));
+  const xlsx = req.nextUrl.searchParams.get("format") === "xlsx";
+  await audit({ action: "leads.exported", actor: session.email, detail: `${rows.length} rows${xlsx ? " (Excel)" : ""}`, ipHash: ipHash(req) });
+  const name = `ellora-leads-${new Date().toISOString().slice(0, 10)}`;
+  const data = rows as unknown as Record<string, unknown>[];
+  return xlsx ? xlsxResponse(`${name}.xlsx`, toXlsx([{ name: "Leads", columns: COLUMNS, rows: data }])) : csvResponse(`${name}.csv`, toCsv(COLUMNS, data));
 });

@@ -44,6 +44,10 @@ const ACTION_LABELS: Record<string, string> = {
   "reports.exported": "Reports exported",
   "discovery_call.updated": "Discovery call status changed",
   "discovery_call.deleted": "Discovery call deleted",
+  "import.uploaded": "Spreadsheet uploaded",
+  "import.started": "Import started",
+  "import.completed": "Import completed",
+  "import.cancelled": "Import cancelled",
 };
 
 export default async function SettingsPage() {

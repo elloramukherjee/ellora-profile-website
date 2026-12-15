@@ -6,6 +6,7 @@ import {
   LEAD_STATUSES,
   PRIORITIES,
 } from "./constants";
+import { IMPORT_FIELD_KEYS, IMPORT_LIMITS } from "./import/fields";
 
 const text = (max: number) => z.string().trim().max(max, `Please keep this under ${max} characters`);
 const optText = (max: number) => text(max).optional().default("");
@@ -97,6 +98,18 @@ export const taskInput = z.object({
   priority: z.enum(PRIORITIES).optional().default("medium"),
   reminderMinutes: z.coerce.number().int().min(0).max(60 * 24 * 30).optional().default(0),
 });
+
+export const importSetup = z.object({
+  mapping: z.record(z.enum(IMPORT_FIELD_KEYS), z.number().int().min(0).max(IMPORT_LIMITS.maxColumns - 1)),
+  options: z.object({
+    createLeads: z.boolean(),
+    duplicateMode: z.enum(["skip", "fill", "overwrite"]),
+    defaultService: z.enum(CRM_SERVICES).optional().default("other"),
+    defaultLeadStatus: z.enum(LEAD_STATUSES).optional().default("new"),
+    tag: text(40).optional().default(""),
+  }),
+});
+export const importBatch = z.object({ start: importSetup.optional() });
 
 export const BOOKING_STATUSES = ["Pending", "Confirmed", "Completed", "Cancelled"] as const;
 export const discoveryCallUpdate = z.object({ status: z.enum(BOOKING_STATUSES) });
