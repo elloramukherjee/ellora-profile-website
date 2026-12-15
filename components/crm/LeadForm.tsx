@@ -44,7 +44,7 @@ const EMPTY_LEAD: LeadValues = {
   notes: "",
 };
 
-const EMPTY_CONTACT: ContactValues = {
+export const EMPTY_CONTACT: ContactValues = {
   name: "",
   email: "",
   phone: "",
@@ -62,7 +62,7 @@ const EMPTY_CONTACT: ContactValues = {
 
 type Picked = { _id: string; name: string; company?: string; email?: string };
 
-function ContactPicker({ picked, onPick }: { picked: Picked | null; onPick: (c: Picked | null) => void }) {
+export function ContactPicker({ picked, onPick }: { picked: Picked | null; onPick: (c: Picked | null) => void }) {
   const [q, setQ] = useState("");
   const [results, setResults] = useState<Picked[]>([]);
   const [loading, setLoading] = useState(false);
@@ -139,11 +139,13 @@ export function LeadFields({
   set,
   errors,
   showStatus = true,
+  showSource = true,
 }: {
   values: LeadValues;
   set: (p: Partial<LeadValues>) => void;
   errors: Record<string, string[] | undefined>;
   showStatus?: boolean;
+  showSource?: boolean;
 }) {
   const err = (k: string) => errors[k]?.[0];
   return (
@@ -160,15 +162,17 @@ export function LeadFields({
           ))}
         </select>
       </Field>
-      <Field label="Lead source" htmlFor="lead-source">
-        <select id="lead-source" value={values.source} onChange={(e) => set({ source: e.target.value })} className={inputClass}>
-          {LEAD_SOURCES.map((s) => (
-            <option key={s} value={s}>
-              {SOURCE_LABELS[s]}
-            </option>
-          ))}
-        </select>
-      </Field>
+      {showSource && (
+        <Field label="Lead source" htmlFor="lead-source">
+          <select id="lead-source" value={values.source} onChange={(e) => set({ source: e.target.value })} className={inputClass}>
+            {LEAD_SOURCES.map((s) => (
+              <option key={s} value={s}>
+                {SOURCE_LABELS[s]}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
       <Field label="Estimated budget" htmlFor="lead-budget">
         <input id="lead-budget" list="lead-budgets" value={values.budget} onChange={(e) => set({ budget: e.target.value })} className={inputClass} />
         <datalist id="lead-budgets">
@@ -216,7 +220,7 @@ export function LeadFields({
 }
 
 /** Date-only follow-ups are due at 10:00 India time that day. */
-function followUpIso(d: string) {
+export function followUpIso(d: string) {
   return d ? new Date(`${d}T10:00:00+05:30`).toISOString() : null;
 }
 

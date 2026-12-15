@@ -7,6 +7,7 @@ import { BackfillBookingsButton, CrmSettingsForm } from "@/components/crm/Settin
 import { getCrmSettings } from "@/services/crm/contactService";
 import { bookingsNotInCrm } from "@/services/crm/websiteIntake";
 import { setupStatus } from "@/lib/crm/setup-status";
+import { gmailStatus } from "@/services/crm/gmailService";
 import { CircleCheck, CircleDot } from "lucide-react";
 
 function Check({ ok, title, children }: { ok: boolean; title: string; children: React.ReactNode }) {
@@ -48,15 +49,20 @@ const ACTION_LABELS: Record<string, string> = {
   "import.started": "Import started",
   "import.completed": "Import completed",
   "import.cancelled": "Import cancelled",
+  "gmail.connected": "Gmail connected (read-only)",
+  "gmail.connect_failed": "Gmail connection failed",
+  "gmail.disconnected": "Gmail disconnected",
+  "gmail.imported": "Email added to the CRM",
 };
 
 export default async function SettingsPage() {
   const session = await requireAdminPage();
   await connectToDatabase();
-  const [events, settings, pendingBookings] = await Promise.all([
+  const [events, settings, pendingBookings, gmail] = await Promise.all([
     AuditLog.find().sort({ createdAt: -1 }).limit(15).lean(),
     getCrmSettings(),
     bookingsNotInCrm(),
+    gmailStatus(),
   ]);
   const status = setupStatus();
 
@@ -96,7 +102,11 @@ export default async function SettingsPage() {
         <ul className="divide-y divide-line">
           <Check ok={status.encryptionKey} title="Encryption key">Encrypts Gmail and WhatsApp access tokens before they are stored.</Check>
           <Check ok={status.gmailSend} title="Booking emails (Gmail sending)">Website bookings send you a notification and the visitor a confirmation.</Check>
-          <Check ok={status.gmailRead} title="Gmail inbox (read-only)">Lets you review emails and import enquiries as contacts and leads.</Check>
+          <Check ok={gmail.connected && gmail.healthy} title="Gmail inbox (read-only)">
+            {gmail.connected ? (gmail.healthy ? `Connected as ${gmail.account}. ` : "Needs to be connected again. ") : "Not connected. "}
+            Lets you review emails and add enquiries as contacts and leads.{" "}
+            <a href="/admin/crm/gmail" className="text-accent-dark underline underline-offset-4">{gmail.connected ? "Open Gmail" : "Connect Gmail"}</a>
+          </Check>
           <Check ok={status.whatsappEnv} title="WhatsApp Business Cloud API">Receives WhatsApp messages sent to your business number.</Check>
           <Check ok={status.gemini} title="AI sorting (Google Gemini)">Suggests a category and pulls out lead details from emails and messages. Without it, you sort them by hand.</Check>
         </ul>

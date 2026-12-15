@@ -77,6 +77,7 @@ export const ACTIVITY_TYPES = [
   "booking.deleted",
   "gmail.received",
   "gmail.imported",
+  "gmail.sent",
   "whatsapp.received",
   "whatsapp.sent",
 ] as const;
@@ -98,9 +99,25 @@ export const ACTIVITY_LABELS: Record<ActivityType, string> = {
   "booking.status_changed": "Discovery call status changed",
   "booking.deleted": "Discovery call request deleted",
   "gmail.received": "Email received",
-  "gmail.imported": "Email imported",
+  "gmail.imported": "Email added to the CRM",
+  "gmail.sent": "Email sent",
   "whatsapp.received": "WhatsApp message received",
   "whatsapp.sent": "WhatsApp message sent",
+};
+
+/** How Gemini sorts an incoming email or message. */
+export const AI_CATEGORIES = ["lead", "client", "support", "vendor", "job", "newsletter", "spam", "personal", "other"] as const;
+export type AiCategory = (typeof AI_CATEGORIES)[number];
+export const AI_CATEGORY_LABELS: Record<AiCategory, string> = {
+  lead: "Enquiry",
+  client: "Client",
+  support: "Support",
+  vendor: "Sales pitch",
+  job: "Job / recruiter",
+  newsletter: "Newsletter",
+  spam: "Spam",
+  personal: "Personal",
+  other: "Other",
 };
 
 /** Reminder choices for follow-ups (minutes before the due time). */

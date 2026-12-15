@@ -9,6 +9,7 @@ import { setupStatus } from "@/lib/crm/setup-status";
 import { plain } from "@/lib/crm/plain";
 import { getDashboard } from "@/services/crm/dashboardService";
 import { syncBookingsToCrm } from "@/services/crm/discoveryCallService";
+import { gmailStatus } from "@/services/crm/gmailService";
 import { leadCode } from "@/services/crm/leadService";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -67,7 +68,7 @@ function Row({ href, title, sub, right }: { href?: string; title: React.ReactNod
 export default async function DashboardPage() {
   await requireAdminPage();
   await syncBookingsToCrm(); // website bookings not yet in the CRM are added first
-  const [d, s] = [await getDashboard(), setupStatus()];
+  const [d, s, gmail] = [await getDashboard(), setupStatus(), await gmailStatus()];
   const k = d.kpis;
   const r = plain(d.recent);
 
@@ -186,7 +187,8 @@ export default async function DashboardPage() {
         <Feed
           title="Latest Gmail imports"
           icon={<Mail size={16} />}
-          empty={s.gmailRead ? "No emails imported yet." : <>Gmail is not connected. <Link className="underline" href="/admin/crm/settings">Settings</Link></>}
+          more={gmail.connected ? { href: "/admin/crm/gmail", label: "Review" } : undefined}
+          empty={gmail.connected ? "No emails added to the CRM yet." : <>Gmail is not connected. <Link className="underline" href="/admin/crm/gmail">Connect Gmail</Link></>}
           items={r.gmailImports.map((a: { _id: string; description: string; createdAt: string; contactId?: string }) => (
             <Row key={a._id} href={a.contactId ? `/admin/crm/contacts/${a.contactId}` : undefined} title={a.description} sub={formatDate(a.createdAt, true)} />
           ))}

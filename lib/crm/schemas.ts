@@ -111,6 +111,19 @@ export const importSetup = z.object({
 });
 export const importBatch = z.object({ start: importSetup.optional() });
 
+/** Adding an email's sender to the CRM: the contact, and optionally a lead. */
+export const gmailConvert = z.object({
+  contact: contactInput,
+  lead: leadFields.omit({ source: true }).nullable().optional().default(null),
+});
+
+export const gmailAction = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("ignore") }),
+  z.object({ action: z.literal("restore") }),
+  z.object({ action: z.literal("classify") }),
+  z.object({ action: z.literal("link"), contactId: objectId }),
+]);
+
 export const BOOKING_STATUSES = ["Pending", "Confirmed", "Completed", "Cancelled"] as const;
 export const discoveryCallUpdate = z.object({ status: z.enum(BOOKING_STATUSES) });
 
