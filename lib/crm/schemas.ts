@@ -98,6 +98,9 @@ export const taskInput = z.object({
   reminderMinutes: z.coerce.number().int().min(0).max(60 * 24 * 30).optional().default(0),
 });
 
+export const BOOKING_STATUSES = ["Pending", "Confirmed", "Completed", "Cancelled"] as const;
+export const discoveryCallUpdate = z.object({ status: z.enum(BOOKING_STATUSES) });
+
 export const taskUpdate = z.object({
   title: text(160).min(2).optional(),
   description: text(2000).optional(),

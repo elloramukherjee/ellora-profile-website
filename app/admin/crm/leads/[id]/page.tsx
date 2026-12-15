@@ -15,6 +15,8 @@ import { SERVICE_LABELS, label } from "@/lib/crm/constants";
 import { plain } from "@/lib/crm/plain";
 import { getCrmSettings } from "@/services/crm/contactService";
 import { getLeadDetail, leadCode } from "@/services/crm/leadService";
+import { discoveryCallForLead } from "@/services/crm/discoveryCallService";
+import { DiscoveryCallStatus } from "@/components/crm/DiscoveryCallStatus";
 import { istDayRange } from "@/services/crm/taskService";
 
 export const metadata: Metadata = { title: "Lead" };
@@ -31,7 +33,7 @@ export default async function LeadPage({ params }: { params: { id: string } }) {
   const detail = await getLeadDetail(params.id);
   if (!detail) notFound();
   const { lead, contact, tasks, activities } = detail;
-  const settings = await getCrmSettings();
+  const [settings, call] = await Promise.all([getCrmSettings(), discoveryCallForLead(params.id)]);
   const { start } = istDayRange();
 
   const facts: [string, React.ReactNode][] = [
@@ -107,6 +109,30 @@ export default async function LeadPage({ params }: { params: { id: string } }) {
               ))}
             </dl>
           </Panel>
+          {call && (
+            <Panel title="Discovery call" action={<Link href="/admin/crm/discovery-calls" className="text-[12px] text-muted hover:text-ink hover:underline">All calls</Link>} bodyClassName="px-5 py-2">
+              <dl className="divide-y divide-line text-[14px]">
+                {(
+                  [
+                    ["Requested", `${call.preferredDate} at ${call.preferredTime}${call.timezone ? ` (${call.timezone})` : ""}`],
+                    ["Budget", call.budget || "—"],
+                    ["Submitted", formatDate((call as { createdAt?: Date }).createdAt, true)],
+                  ] as [string, string][]
+                ).map(([k, v]) => (
+                  <div key={k} className="flex items-baseline justify-between gap-4 py-2.5">
+                    <dt className="shrink-0 text-muted">{k}</dt>
+                    <dd className="min-w-0 break-words text-right text-ink">{v}</dd>
+                  </div>
+                ))}
+                <div className="flex items-center justify-between gap-4 py-2.5">
+                  <dt className="shrink-0 text-muted">Status</dt>
+                  <dd>
+                    <DiscoveryCallStatus id={String(call._id)} status={call.status} label="Discovery call status" />
+                  </dd>
+                </div>
+              </dl>
+            </Panel>
+          )}
           {lead.notes && (
             <Panel title="Requirements / notes">
               <p className="whitespace-pre-line text-[14px] leading-relaxed text-ink">{lead.notes}</p>

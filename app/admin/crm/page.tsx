@@ -8,6 +8,7 @@ import { requireAdminPage } from "@/lib/crm/auth/guard";
 import { setupStatus } from "@/lib/crm/setup-status";
 import { plain } from "@/lib/crm/plain";
 import { getDashboard } from "@/services/crm/dashboardService";
+import { syncBookingsToCrm } from "@/services/crm/discoveryCallService";
 import { leadCode } from "@/services/crm/leadService";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -65,6 +66,7 @@ function Row({ href, title, sub, right }: { href?: string; title: React.ReactNod
 
 export default async function DashboardPage() {
   await requireAdminPage();
+  await syncBookingsToCrm(); // website bookings not yet in the CRM are added first
   const [d, s] = [await getDashboard(), setupStatus()];
   const k = d.kpis;
   const r = plain(d.recent);

@@ -42,6 +42,8 @@ const ACTION_LABELS: Record<string, string> = {
   "settings.updated": "Settings changed",
   "bookings.backfilled": "Website bookings added to CRM",
   "reports.exported": "Reports exported",
+  "discovery_call.updated": "Discovery call status changed",
+  "discovery_call.deleted": "Discovery call deleted",
 };
 
 export default async function SettingsPage() {
