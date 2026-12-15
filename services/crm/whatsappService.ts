@@ -278,7 +278,7 @@ export async function suggestWhatsAppReply(peerInput: string): Promise<string> {
       contact?.name ?? messages.find((m) => m.fromName)?.fromName ?? "",
     );
   } catch (err) {
-    if (err instanceof GeminiRateLimited) throw new HttpError(429, "Gemini's rate limit was reached. Please try again in a minute.");
+    if (err instanceof GeminiRateLimited) throw new HttpError(429, err.tryAgain);
     throw new HttpError(502, err instanceof Error ? err.message : "The AI could not suggest a reply.");
   }
 }

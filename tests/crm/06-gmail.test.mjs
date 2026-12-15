@@ -223,6 +223,25 @@ describe("Gmail: sync and AI sorting", () => {
     assert.equal(ok.status, 200, JSON.stringify(ok.data));
     assert.ok((await message("m-new3")).ai.analyzedAt);
   });
+
+  test("when Gemini is overloaded (503), messages stay unsorted for the next sync instead of being marked failed", async () => {
+    await google("/_test/gemini", { mode: "503" });
+    await google("/_test/add", { id: "m-new4", threadId: "t-new4", labelIds: ["INBOX"], snippet: "busy", internalDate: String(Date.now()), payload: { mimeType: "text/plain", headers: [{ name: "From", value: "lee@studio.test" }, { name: "Subject", value: "One more" }], body: { data: Buffer.from("Do you also build chatbots?").toString("base64url") } } });
+    const t = await syncAll(c);
+    assert.equal(t.stored, 1);
+    assert.match(t.last.aiNote, /busy/i);
+    const m = await message("m-new4");
+    assert.equal(m.ai.analyzedAt, null, "not marked as analysed");
+    assert.ok(!m.ai.error, "no failure recorded");
+
+    const clicked = await c.request(`/api/admin/gmail/messages/${m._id}`, { method: "POST", body: { action: "classify" } });
+    assert.equal(clicked.status, 429);
+    assert.match(clicked.data.error, /try again in a minute/);
+    await google("/_test/gemini", { mode: "ok" });
+    const later = await syncAll(c);
+    assert.ok((await message("m-new4")).ai.analyzedAt, "sorted on the next sync");
+    assert.equal(later.last.aiNote ?? "", "");
+  });
 });
 
 describe("Gmail: review and add to the CRM", () => {

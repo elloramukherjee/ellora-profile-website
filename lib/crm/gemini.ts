@@ -11,7 +11,19 @@ import { GOOGLE, GoogleApiError, googleFetch } from "./google";
 export const geminiModel = () => process.env.GEMINI_MODEL?.trim() || "gemini-flash-latest";
 export const geminiConfigured = () => Boolean(process.env.GEMINI_API_KEY);
 
-export class GeminiRateLimited extends Error {}
+/**
+ * Gemini can't take requests right now: its rate limit was reached, it is overloaded (5xx), or it could not
+ * be reached. Nothing is wrong with the message, so it is left unsorted and tried again on the next sync.
+ */
+export class GeminiRateLimited extends Error {
+  constructor(public reason: string) {
+    super(`${reason}; the rest will be sorted on the next sync.`);
+  }
+  /** Message for a button the user just clicked. */
+  get tryAgain() {
+    return `${this.reason}. Please try again in a minute.`;
+  }
+}
 
 export interface AiResult {
   category: AiCategory;
@@ -112,7 +124,8 @@ async function generate(system: string, userText: string, generationConfig: Reco
     });
   } catch (err) {
     if (err instanceof GoogleApiError) {
-      if (err.status === 429) throw new GeminiRateLimited("Gemini's rate limit was reached; the rest will be sorted on the next sync.");
+      if (err.status === 429) throw new GeminiRateLimited("Gemini's rate limit was reached");
+      if (err.status === 0 || err.status >= 500) throw new GeminiRateLimited("Gemini is busy or could not be reached right now");
       if (err.status === 400 && /api key/i.test(err.message)) throw new Error("Gemini rejected the API key. Check GEMINI_API_KEY.");
       if (err.status === 403) throw new Error("Gemini refused the request. Check that the API key is allowed to use the Gemini API.");
       if (err.status === 404) throw new Error(`Gemini model "${geminiModel()}" was not found. Set GEMINI_MODEL to an available model.`);

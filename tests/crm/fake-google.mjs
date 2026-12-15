@@ -262,6 +262,7 @@ export function startFakeGoogle(port) {
         state.gemini.calls++;
         if (req.headers["x-goog-api-key"] !== FAKE.geminiKey) return send(res, 400, { error: { code: 400, message: "API key not valid. Please pass a valid API key.", status: "INVALID_ARGUMENT" } });
         if (state.gemini.mode === "429") return send(res, 429, { error: { code: 429, message: "Resource has been exhausted", status: "RESOURCE_EXHAUSTED" } });
+        if (state.gemini.mode === "503") return send(res, 503, { error: { code: 503, message: "This model is currently experiencing high demand.", status: "UNAVAILABLE" } });
         const body = JSON.parse(await readBody(req));
         state.gemini.lastBody = body;
         if (!body.generationConfig?.responseSchema) {
