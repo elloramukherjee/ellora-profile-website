@@ -29,6 +29,7 @@ export const metadata: Metadata = {
     "Next.js developer",
     "AI chatbot development",
     "WhatsApp AI agent",
+    "WhatsApp automation",
     "RAG knowledge base",
     "n8n automation",
     "CRM integration",

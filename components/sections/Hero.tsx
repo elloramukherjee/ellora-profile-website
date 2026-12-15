@@ -29,8 +29,8 @@ export function Hero() {
           WebkitMaskImage: "radial-gradient(ellipse 70% 60% at 70% 40%, black, transparent 75%)",
         }}
       />
-      <div className="container relative grid items-center gap-10 pb-14 pt-10 md:pb-16 md:pt-12 lg:grid-cols-12 lg:gap-10 lg:pb-16 lg:pt-12">
-        <div className="lg:col-span-7">
+      <div className="container relative grid items-center gap-10 pb-14 pt-10 md:pb-16 md:pt-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-10 lg:pb-16 lg:pt-12">
+        <div>
           <motion.p
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -78,7 +78,7 @@ export function Hero() {
             {siteConfig.contact.locationNote}
           </motion.p>
         </div>
-        <div className="lg:col-span-5">
+        <div>
           <Hero3D />
         </div>
       </div>

@@ -4,11 +4,13 @@ import { LinkButton } from "@/components/ui/Button";
 import { BookCallButton } from "@/components/ui/BookCallButton";
 import { ProfilePhoto } from "./ProfilePhoto";
 
-const paragraphs = [
-  "I'm a software developer passionate about building practical digital solutions that help businesses grow.",
-  "My interests include modern web application development, CRM systems, AI-powered assistants, knowledge management solutions and intelligent business automation.",
-  "I enjoy understanding business challenges, breaking complex requirements into manageable solutions, and building applications that deliver real business value.",
-  "My approach combines technical thinking, analytical problem-solving and a strong focus on user experience.",
+const paragraphs: React.ReactNode[] = [
+  <>
+    I&rsquo;m a technology professional with <strong className="font-medium text-ink">24 years of experience in the IT industry</strong>,
+    passionate about solving business challenges through technology and building meaningful digital experiences.
+  </>,
+  "Throughout my career, I've gained experience in software development, application engineering, database technologies and modern web solutions. My journey has been driven by curiosity, continuous learning and the belief that technology should make businesses simpler, smarter and more efficient.",
+  "Today, I'm bringing together my extensive IT experience and passion for innovation to build modern websites, web applications and AI-powered business solutions.",
 ];
 
 export function AboutSection({ variant = "home" }: { variant?: "home" | "page" }) {
@@ -29,17 +31,17 @@ export function AboutSection({ variant = "home" }: { variant?: "home" | "page" }
               Hello, I&rsquo;m <em className="font-normal text-accent-dark">Ellora.</em>
             </HeadingTag>
             <p className="mt-3 font-serif text-xl italic text-ink/80">
-              Developer. Problem Solver. AI Automation Enthusiast.
+              24 Years of Technology Experience. A Passion for Building What&rsquo;s Next.
             </p>
           </Reveal>
           <Reveal delay={0.1} className="mt-6 space-y-4 text-base leading-[1.75] text-muted">
-            {(isPage ? paragraphs : paragraphs.slice(0, 3)).map((p) => (
-              <p key={p}>{p}</p>
+            {paragraphs.map((p, i) => (
+              <p key={i}>{p}</p>
             ))}
           </Reveal>
           <Reveal delay={0.2} className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center">
             {isPage ? (
-              <BookCallButton label="Let's Build Something Together" />
+              <BookCallButton label="Book a Free Discovery Call" />
             ) : (
               <>
                 <LinkButton href="/about" variant="outline">

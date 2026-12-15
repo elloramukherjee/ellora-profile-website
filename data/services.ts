@@ -35,7 +35,7 @@ export const services: Service[] = [
       "Customer databases",
       "Sales pipeline management",
       "Enquiry tracking",
-      "Automated follow-ups",
+      "Automated email & WhatsApp follow-ups",
       "Business dashboards",
     ],
     cta: "Explore CRM Solutions",
@@ -84,10 +84,11 @@ export const services: Service[] = [
     title: "Business Automation Workflows",
     shortTitle: "Automation",
     description:
-      "Reduce repetitive work and improve productivity through intelligent automation workflows.",
+      "Reduce repetitive work and improve productivity through intelligent automation workflows across email, WhatsApp and your business tools.",
     deliverables: [
       "n8n workflow automation",
       "Gmail automation",
+      "WhatsApp automation",
       "CRM automation",
       "Document processing",
       "API integrations",

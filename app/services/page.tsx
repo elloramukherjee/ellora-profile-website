@@ -6,7 +6,7 @@ import { CTABanner } from "@/components/sections/CTABanner";
 export const metadata: Metadata = {
   title: "Services",
   description:
-    "Website design and web applications, website + CRM solutions, AI chat and WhatsApp agents, RAG knowledge agents and business automation workflows.",
+    "Website design and web applications, website + CRM solutions, AI chat and WhatsApp agents, RAG knowledge agents and business and WhatsApp automation workflows.",
   alternates: { canonical: "/services" },
 };
 
