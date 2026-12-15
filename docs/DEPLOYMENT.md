@@ -56,7 +56,7 @@ Keep secret values out of chat, email, screenshots and code. To copy a value fro
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional | **Secret: yes** | A separate Google OAuth client for reading Gmail. Leave blank to reuse the `GMAIL_*` client. |
 | `CRM_GMAIL_SYNC_DAYS` | Optional | No | How far back the first Gmail sync reads (default 30 days, maximum 365). |
 | `GEMINI_API_KEY` | AI sorting and reply suggestions | **Yes** | See section 5. Without it, you sort messages yourself. |
-| `GEMINI_MODEL` | Optional | No | Default `gemini-flash-latest`. |
+| `GEMINI_MODEL` | Optional | No | Default `gemini-flash-latest`. Production uses `gemini-3.5-flash` (set 2026-12-15, because the default was overloaded). |
 | `WHATSAPP_APP_SECRET` | Receiving WhatsApp messages | **Yes** | Meta app secret, used to check each webhook signature. |
 | `WHATSAPP_VERIFY_TOKEN` | Receiving WhatsApp messages | **Yes** | Any long random string; enter the same one in Meta. |
 | `WHATSAPP_ACCESS_TOKEN` | Sending WhatsApp replies | **Yes** | A permanent System User token. |
@@ -163,6 +163,7 @@ Limits that come from WhatsApp itself:
 | Gmail: "access has expired or was removed" | App in *Testing* status (7-day limit), password change, or access removed in your Google account | Publish the app (section 4, step 3), then **Connect Gmail again**. |
 | Emails never get categories | `GEMINI_API_KEY` missing or the rate limit was reached | Check Settings → Setup status. Sorting continues on the next sync. |
 | Gemini: model "… was not found" | The model name was retired | Set `GEMINI_MODEL` to a current model. |
+| "Gemini is busy or could not be reached" for hours | That model is overloaded at Google (it happens with the newest models) | Set `GEMINI_MODEL` to another model, for example `gemini-3.5-flash` or `gemini-flash-lite-latest`. Messages are sorted on the next sync. |
 | Meta can't verify the webhook | Verify token doesn't match, or the variables weren't deployed yet | Section 6, step 6. |
 | WhatsApp messages don't arrive | Not subscribed to `messages`, wrong app secret, or a different phone number ID | Railway logs show `Invalid signature` (401) when the secret is wrong. |
 | "WhatsApp rejected the access token" | Temporary 24-hour token | Use a permanent System User token (section 6, step 3). |
