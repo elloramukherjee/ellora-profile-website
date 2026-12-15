@@ -71,7 +71,8 @@ const serverEnv = {
   CRM_TEST_API_BASE: FAKE_GOOGLE,
   GEMINI_API_KEY: "test-gemini-key",
   GEMINI_MODEL: "",
-  WHATSAPP_ACCESS_TOKEN: "", WHATSAPP_PHONE_NUMBER_ID: "",
+  // WhatsApp sends go to the local fake Graph API (CRM_TEST_API_BASE), never to Meta.
+  WHATSAPP_ACCESS_TOKEN: "test-wa-token", WHATSAPP_PHONE_NUMBER_ID: "1234567890", WHATSAPP_API_VERSION: "",
   WHATSAPP_APP_SECRET: "test-app-secret-for-signature-checks",
   WHATSAPP_VERIFY_TOKEN: "test-verify-token",
 };

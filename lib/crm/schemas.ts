@@ -124,6 +124,16 @@ export const gmailAction = z.discriminatedUnion("action", [
   z.object({ action: z.literal("link"), contactId: objectId }),
 ]);
 
+const waNumber = z.string().trim().regex(/^\+\d{7,15}$/, "Invalid WhatsApp number");
+
+/** A WhatsApp reply. `approved` is the admin's explicit confirmation; nothing is sent without it. */
+export const whatsappReply = z.object({
+  to: waNumber,
+  text: z.string().trim().min(1, "Write a reply first").max(4096, "WhatsApp messages can be at most 4,096 characters"),
+  approved: z.literal(true, { errorMap: () => ({ message: "Please confirm the reply before sending." }) }),
+});
+export const whatsappSuggest = z.object({ to: waNumber });
+
 export const BOOKING_STATUSES = ["Pending", "Confirmed", "Completed", "Cancelled"] as const;
 export const discoveryCallUpdate = z.object({ status: z.enum(BOOKING_STATUSES) });
 

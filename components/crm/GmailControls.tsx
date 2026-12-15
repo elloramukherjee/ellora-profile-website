@@ -158,6 +158,7 @@ export function GmailSync({ auto }: { auto: boolean }) {
 
 export type GmailItem = {
   _id: string;
+  channel?: "gmail" | "whatsapp";
   subject: string;
   fromName: string;
   fromAddress: string;
@@ -175,7 +176,10 @@ export type GmailItem = {
   };
 };
 
+const apiBase = (item: GmailItem) => (item.channel === "whatsapp" ? "/api/admin/whatsapp/messages" : "/api/admin/gmail/messages");
+
 function nameFromAddress(address: string) {
+  if (!address.includes("@")) return "";
   const local = address.split("@")[0] ?? "";
   return local
     .replace(/[._-]+/g, " ")
@@ -193,7 +197,7 @@ export function MessageActions({ item, aiOn }: { item: GmailItem; aiOn: boolean 
     setBusy(action);
     setError(null);
     try {
-      await api(`/api/admin/gmail/messages/${item._id}`, { method: "POST", body: { action } });
+      await api(`${apiBase(item)}/${item._id}`, { method: "POST", body: { action } });
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
@@ -212,7 +216,7 @@ export function MessageActions({ item, aiOn }: { item: GmailItem; aiOn: boolean 
         {item.review === "pending" && (
           <CrmButton variant="ghost" size="sm" onClick={() => act("ignore")} disabled={busy !== null}>
             {busy === "ignore" ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <EyeOff size={14} aria-hidden="true" />}
-            Ignore
+            {item.channel === "whatsapp" ? "Ignore chat" : "Ignore"}
           </CrmButton>
         )}
         {item.review === "ignored" && (
@@ -240,25 +244,27 @@ export function MessageActions({ item, aiOn }: { item: GmailItem; aiOn: boolean 
 function AddToCrmButton({ item, primary }: { item: GmailItem; primary: boolean }) {
   const router = useRouter();
   const x = item.ai?.extracted ?? {};
+  const wa = item.channel === "whatsapp";
   const initialContact = (): ContactValues => ({
     ...EMPTY_CONTACT,
     name: x.name || item.fromName || nameFromAddress(item.fromAddress),
-    email: x.email || item.fromAddress,
-    phone: x.phone ?? "",
+    email: wa ? x.email ?? "" : x.email || item.fromAddress,
+    phone: x.phone || (wa ? item.fromAddress : ""),
+    whatsapp: wa ? item.fromAddress : "",
     company: x.company ?? "",
-    source: "gmail",
+    source: wa ? "whatsapp" : "gmail",
     services: x.service && x.service !== "other" ? [x.service] : [],
   });
   const initialLead = (): LeadValues => ({
     title: "",
     service: x.service || "other",
-    source: "gmail",
+    source: wa ? "whatsapp" : "gmail",
     budget: x.budget ?? "",
     value: "",
     priority: x.urgency === "high" ? "high" : x.urgency === "low" ? "low" : "medium",
     status: "new",
     nextFollowUp: "",
-    notes: [x.requirement || item.ai?.summary || "", `From the email “${item.subject}”.`].filter(Boolean).join("\n\n"),
+    notes: [x.requirement || item.ai?.summary || "", wa ? "From WhatsApp." : `From the email “${item.subject}”.`].filter(Boolean).join("\n\n"),
   });
 
   const [open, setOpen] = useState(false);
@@ -276,11 +282,11 @@ function AddToCrmButton({ item, primary }: { item: GmailItem; primary: boolean }
     setErrors({});
     try {
       const r = await api<{ contactId: string; leadId: string | null; createdContact: boolean; alsoLinked: number }>(
-        `/api/admin/gmail/messages/${item._id}/convert`,
+        `${apiBase(item)}/${item._id}/convert`,
         {
           method: "POST",
           body: {
-            contact: { ...contact, source: "gmail" },
+            contact: { ...contact, source: wa ? "whatsapp" : "gmail" },
             lead: withLead ? { ...lead, value: Number(lead.value) || 0, nextFollowUp: followUpIso(lead.nextFollowUp) } : null,
           },
         },
@@ -315,7 +321,7 @@ function AddToCrmButton({ item, primary }: { item: GmailItem; primary: boolean }
         <UserPlus size={14} aria-hidden="true" />
         {item.contactId ? "Create a lead" : "Add to CRM"}
       </CrmButton>
-      <Modal open={open} onClose={close} title={done ? "Added to the CRM" : "Add to the CRM"} description={done ? undefined : `From “${item.subject}”. Check the details before saving.`} wide>
+      <Modal open={open} onClose={close} title={done ? "Added to the CRM" : "Add to the CRM"} description={done ? undefined : wa ? "From this WhatsApp chat. Check the details before saving." : `From “${item.subject}”. Check the details before saving.`} wide>
         {done ? (
           <div className="flex flex-col gap-4 text-[14px] text-ink">
             <p className="flex items-start gap-2">
@@ -323,7 +329,7 @@ function AddToCrmButton({ item, primary }: { item: GmailItem; primary: boolean }
               <span>
                 {done.createdContact ? "New contact created" : "Added to the existing contact (only empty details were filled in)"}
                 {done.leadId ? ", with a new lead." : "."}
-                {done.alsoLinked ? ` ${done.alsoLinked} other email${done.alsoLinked === 1 ? "" : "s"} from this sender were linked too.` : ""}
+                {done.alsoLinked ? ` ${done.alsoLinked} other ${wa ? "message" : "email"}${done.alsoLinked === 1 ? "" : "s"} from this sender were linked too.` : ""}
               </span>
             </p>
             <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-4">
@@ -335,7 +341,7 @@ function AddToCrmButton({ item, primary }: { item: GmailItem; primary: boolean }
                   Open lead
                 </Link>
               )}
-              <CrmButton onClick={close}>Back to emails</CrmButton>
+              <CrmButton onClick={close}>{wa ? "Back to chat" : "Back to emails"}</CrmButton>
             </div>
           </div>
         ) : (
@@ -398,7 +404,12 @@ function LinkContactButton({ item }: { item: GmailItem }) {
         <Link2 size={14} aria-hidden="true" />
         Link to contact
       </CrmButton>
-      <Modal open={open} onClose={() => !busy && setOpen(false)} title="Link to a contact" description="The email is added to the contact's history. Other emails from this sender are linked too.">
+      <Modal
+        open={open}
+        onClose={() => !busy && setOpen(false)}
+        title="Link to a contact"
+        description={item.channel === "whatsapp" ? "This chat is added to the contact's history, including later messages from this number." : "The email is added to the contact's history. Other emails from this sender are linked too."}
+      >
         <div className="flex flex-col gap-4">
           {error && <Alert tone="red">{error}</Alert>}
           <ContactPicker picked={picked} onPick={setPicked} />
@@ -412,7 +423,7 @@ function LinkContactButton({ item }: { item: GmailItem }) {
                 setBusy(true);
                 setError(null);
                 try {
-                  await api(`/api/admin/gmail/messages/${item._id}`, { method: "POST", body: { action: "link", contactId: picked!._id } });
+                  await api(`${apiBase(item)}/${item._id}`, { method: "POST", body: { action: "link", contactId: picked!._id } });
                   setOpen(false);
                   router.refresh();
                 } catch (e) {
@@ -423,7 +434,7 @@ function LinkContactButton({ item }: { item: GmailItem }) {
               }}
             >
               {busy && <LoaderCircle size={15} className="animate-spin" aria-hidden="true" />}
-              Link email
+              {item.channel === "whatsapp" ? "Link chat" : "Link email"}
             </CrmButton>
           </div>
         </div>

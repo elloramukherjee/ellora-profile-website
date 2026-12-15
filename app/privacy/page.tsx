@@ -28,6 +28,14 @@ export default function PrivacyPage() {
         Booking requests are stored securely in a MongoDB Atlas database. Confirmation emails are sent using the Gmail
         API.
       </p>
+      <h2>Emails and WhatsApp messages</h2>
+      <p>
+        If you email me or message my WhatsApp Business number, your message, name, email address or phone number are
+        stored in my private customer records (also in MongoDB Atlas) so I can reply and keep track of our conversation.
+        WhatsApp messages are received and sent through Meta&rsquo;s official WhatsApp Business Cloud API. I use Google
+        Gemini to help sort incoming messages and draft replies; every reply is read and approved by me before it is
+        sent, and nothing is sent automatically.
+      </p>
       <h2>Your rights</h2>
       <p>
         You can ask for your information to be corrected or deleted at any time by emailing{" "}

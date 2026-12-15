@@ -80,6 +80,7 @@ export const ACTIVITY_TYPES = [
   "gmail.sent",
   "whatsapp.received",
   "whatsapp.sent",
+  "whatsapp.imported",
 ] as const;
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
 export const ACTIVITY_LABELS: Record<ActivityType, string> = {
@@ -102,7 +103,8 @@ export const ACTIVITY_LABELS: Record<ActivityType, string> = {
   "gmail.imported": "Email added to the CRM",
   "gmail.sent": "Email sent",
   "whatsapp.received": "WhatsApp message received",
-  "whatsapp.sent": "WhatsApp message sent",
+  "whatsapp.sent": "WhatsApp reply sent",
+  "whatsapp.imported": "WhatsApp chat added to the CRM",
 };
 
 /** How Gemini sorts an incoming email or message. */

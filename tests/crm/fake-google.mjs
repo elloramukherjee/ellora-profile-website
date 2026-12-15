@@ -12,6 +12,8 @@ export const FAKE = {
   geminiKey: "test-gemini-key",
   owner: "owner@example.test",
   readScope: "https://www.googleapis.com/auth/gmail.readonly",
+  waToken: "test-wa-token",
+  waPhoneId: "1234567890",
 };
 
 const b64 = (s) => Buffer.from(s, "utf8").toString("base64url");
@@ -98,6 +100,7 @@ export function startFakeGoogle(port) {
     revoked: [],
     gemini: { mode: "ok", calls: 0, lastBody: null },
     gmailCalls: 0,
+    wa: { sent: [], failWith: 0, n: 0 },
   };
   const add = (m) => {
     state.historyId += 1;
@@ -146,13 +149,17 @@ export function startFakeGoogle(port) {
         state.minHistory = state.historyId + 1;
         return send(res, 200, { ok: true });
       }
+      if (p === "/_test/wa-fail" && req.method === "POST") {
+        state.wa.failWith = JSON.parse(await readBody(req)).code;
+        return send(res, 200, { ok: true });
+      }
       if (p === "/_test/revoke-all") {
         state.refresh.clear();
         state.access.clear();
         return send(res, 200, { ok: true });
       }
       if (p === "/_test/state") {
-        return send(res, 200, { revoked: state.revoked, geminiCalls: state.gemini.calls, lastGemini: state.gemini.lastBody, gmailCalls: state.gmailCalls });
+        return send(res, 200, { waSent: state.wa.sent, revoked: state.revoked, geminiCalls: state.gemini.calls, lastGemini: state.gemini.lastBody, gmailCalls: state.gmailCalls });
       }
 
       /* OAuth */
@@ -237,6 +244,19 @@ export function startFakeGoogle(port) {
         return send(res, 404, { error: { code: 404, message: "Not Found" } });
       }
 
+      /* WhatsApp Cloud API (Meta Graph) */
+      const wa = p.match(/^\/graph\/v[\d.]+\/([^/]+)\/messages$/);
+      if (wa && req.method === "POST") {
+        if (req.headers.authorization !== `Bearer ${FAKE.waToken}`) return send(res, 401, { error: { message: "Invalid OAuth access token.", type: "OAuthException", code: 190 } });
+        if (wa[1] !== FAKE.waPhoneId) return send(res, 400, { error: { message: "Unsupported post request.", type: "GraphMethodException", code: 100 } });
+        const body = JSON.parse(await readBody(req));
+        if (body.messaging_product !== "whatsapp" || body.type !== "text" || !/^\d{7,15}$/.test(body.to ?? "") || !body.text?.body) return send(res, 400, { error: { message: "Invalid parameter", code: 100 } });
+        if (state.wa.failWith) return send(res, 400, { error: { message: "Failure", code: state.wa.failWith } });
+        state.wa.n += 1;
+        state.wa.sent.push({ to: body.to, text: body.text.body });
+        return send(res, 200, { messaging_product: "whatsapp", contacts: [{ input: body.to, wa_id: body.to }], messages: [{ id: `wamid.OUT${state.wa.n}` }] });
+      }
+
       /* Gemini */
       if (p.startsWith("/gemini/v1beta/models/") && p.endsWith(":generateContent")) {
         state.gemini.calls++;
@@ -244,7 +264,13 @@ export function startFakeGoogle(port) {
         if (state.gemini.mode === "429") return send(res, 429, { error: { code: 429, message: "Resource has been exhausted", status: "RESOURCE_EXHAUSTED" } });
         const body = JSON.parse(await readBody(req));
         state.gemini.lastBody = body;
-        if (body.generationConfig?.responseMimeType !== "application/json" || !body.generationConfig?.responseSchema) return send(res, 400, { error: { code: 400, message: "schema missing" } });
+        if (!body.generationConfig?.responseSchema) {
+          // Reply drafting: plain text.
+          const convo = body.contents?.[0]?.parts?.[0]?.text ?? "";
+          if (!/<conversation>/.test(convo)) return send(res, 400, { error: { code: 400, message: "unexpected request" } });
+          return send(res, 200, { candidates: [{ content: { parts: [{ text: "Thanks for getting in touch! I'd be happy to help. Could we set up a free discovery call this week?" }] }, finishReason: "STOP" }] });
+        }
+        if (body.generationConfig.responseMimeType !== "application/json") return send(res, 400, { error: { code: 400, message: "schema missing" } });
         const text = body.contents?.[0]?.parts?.[0]?.text ?? "";
         const from = text.match(/^From: (?:(.*) <)?([^>\s]+)>?$/m);
         let out;

@@ -7,6 +7,7 @@ export const ENABLED_MODULES = [
   "/admin/crm/discovery-calls",
   "/admin/crm/tasks",
   "/admin/crm/gmail",
+  "/admin/crm/whatsapp",
   "/admin/crm/import",
   "/admin/crm/reports",
   "/admin/crm/settings",

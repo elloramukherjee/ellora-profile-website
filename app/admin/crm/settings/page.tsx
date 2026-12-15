@@ -53,6 +53,8 @@ const ACTION_LABELS: Record<string, string> = {
   "gmail.connect_failed": "Gmail connection failed",
   "gmail.disconnected": "Gmail disconnected",
   "gmail.imported": "Email added to the CRM",
+  "whatsapp.sent": "WhatsApp reply sent",
+  "whatsapp.imported": "WhatsApp chat added to the CRM",
 };
 
 export default async function SettingsPage() {
@@ -107,7 +109,11 @@ export default async function SettingsPage() {
             Lets you review emails and add enquiries as contacts and leads.{" "}
             <a href="/admin/crm/gmail" className="text-accent-dark underline underline-offset-4">{gmail.connected ? "Open Gmail" : "Connect Gmail"}</a>
           </Check>
-          <Check ok={status.whatsappEnv} title="WhatsApp Business Cloud API">Receives WhatsApp messages sent to your business number.</Check>
+          <Check ok={status.whatsappEnv} title="WhatsApp Business Cloud API">
+            {status.whatsappEnv ? "Receiving messages. " : "Not receiving yet. "}
+            {status.whatsappSend ? "Replies can be sent (each one after your approval). " : "Replying is not set up. "}
+            <a href="/admin/crm/whatsapp" className="text-accent-dark underline underline-offset-4">{status.whatsappEnv ? "Open WhatsApp" : "Setup steps"}</a>
+          </Check>
           <Check ok={status.gemini} title="AI sorting (Google Gemini)">Suggests a category and pulls out lead details from emails and messages. Without it, you sort them by hand.</Check>
         </ul>
       </Panel>

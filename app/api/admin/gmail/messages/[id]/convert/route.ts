@@ -3,7 +3,7 @@ import { audit } from "@/lib/crm/audit";
 import { ipHash, ok, readJson } from "@/lib/crm/http";
 import { idParam } from "@/lib/crm/params";
 import { gmailConvert } from "@/lib/crm/schemas";
-import { convertMessage } from "@/services/crm/gmailService";
+import { convertMessage } from "@/services/crm/messageService";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export const POST = adminRoute(async (req, { params, session }) => {
   const id = idParam(params);
   const { contact, lead } = await readJson(req, gmailConvert, 30_000);
-  const r = await convertMessage(id, { contact, lead }, session.email);
+  const r = await convertMessage(id, "gmail", { contact, lead }, session.email);
   await audit({
     action: "gmail.imported",
     actor: session.email,

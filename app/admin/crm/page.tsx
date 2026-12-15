@@ -196,7 +196,8 @@ export default async function DashboardPage() {
         <Feed
           title="Latest WhatsApp conversations"
           icon={<MessageCircle size={16} />}
-          empty={s.whatsappEnv ? "No messages received yet." : <>WhatsApp is not connected. <Link className="underline" href="/admin/crm/settings">Settings</Link></>}
+          more={s.whatsappEnv ? { href: "/admin/crm/whatsapp", label: "Open" } : undefined}
+          empty={s.whatsappEnv ? "No messages from contacts yet." : <>WhatsApp is not connected. <Link className="underline" href="/admin/crm/whatsapp">Set up</Link></>}
           items={r.whatsapp.map((a: { _id: string; description: string; createdAt: string; contactId?: { _id: string; name: string } }) => (
             <Row key={a._id} href={a.contactId ? `/admin/crm/contacts/${a.contactId._id}` : undefined} title={a.contactId?.name ?? "Unknown sender"} sub={`${formatDate(a.createdAt, true)} · ${a.description}`} />
           ))}

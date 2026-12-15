@@ -22,6 +22,16 @@ const MessageSchema = new Schema(
     body: { type: String, maxlength: 20000, default: "" }, // plain text only
     receivedAt: { type: Date, required: true },
     automated: { type: Boolean, default: false }, // newsletters, notifications, no-reply senders
+    // WhatsApp: the other person's number (+country code), for both directions; groups a conversation.
+    peer: { type: String, maxlength: 20, default: "" },
+    kind: { type: String, maxlength: 30, default: "text" }, // WhatsApp message type (text, image, …)
+    // WhatsApp replies you sent: what Meta reported back.
+    delivery: {
+      status: { type: String, enum: ["", "sent", "delivered", "read", "failed"], default: "" },
+      error: { type: String, maxlength: 300, default: "" },
+      at: { type: Date, default: null },
+    },
+    sentBy: { type: String, default: "" },
     contactId: { type: Schema.Types.ObjectId, ref: "Contact", default: null },
     leadId: { type: Schema.Types.ObjectId, ref: "Lead", default: null },
     review: { type: String, enum: MESSAGE_REVIEW, default: "pending" },
@@ -54,6 +64,7 @@ MessageSchema.index({ channel: 1, externalId: 1 }, { unique: true });
 MessageSchema.index({ channel: 1, review: 1, receivedAt: -1 });
 MessageSchema.index({ contactId: 1, channel: 1, receivedAt: -1 });
 MessageSchema.index({ channel: 1, threadId: 1, receivedAt: 1 });
+MessageSchema.index({ channel: 1, peer: 1, receivedAt: -1 });
 
 export type MessageDoc = InferSchemaType<typeof MessageSchema> & { _id: Types.ObjectId };
 export const Message: Model<MessageDoc> =

@@ -5,17 +5,15 @@ import { connectToDatabase } from "@/lib/mongodb";
 import { HttpError } from "@/lib/crm/http";
 import { decryptSecret, encryptSecret, encryptionReady } from "@/lib/crm/crypto";
 import { GMAIL_READ_SCOPE, GOOGLE, GoogleApiError, googleClient, googleFetch } from "@/lib/crm/google";
-import { classifyEmail, geminiConfigured, geminiModel, GeminiRateLimited } from "@/lib/crm/gemini";
-import { parseGmailMessage, latestPart, type GmailMessage } from "@/lib/crm/gmail/parse";
+import { geminiConfigured, geminiModel } from "@/lib/crm/gemini";
+import { parseGmailMessage, type GmailMessage } from "@/lib/crm/gmail/parse";
 import { escapeRegex, normalizeEmail } from "@/lib/crm/normalize";
 import { AI_CATEGORIES, Message, type MessageDoc } from "@/models/crm/Message";
 import { Integration, type IntegrationDoc } from "@/models/crm/Integration";
 import { OAuthState } from "@/models/crm/OAuthState";
 import { Contact, type ContactDoc } from "@/models/crm/Contact";
-import type { ContactInput } from "@/lib/crm/schemas";
 import { logActivity } from "./activityService";
-import { upsertContact } from "./contactService";
-import { createLeadForContact, type LeadRecordInput } from "./leadService";
+import { classifyPending, countUnsorted } from "./messageService";
 
 const ID = "gmail";
 const sha256 = (s: string) => createHash("sha256").update(s).digest("base64url");
@@ -340,42 +338,6 @@ async function storeEmail(raw: GmailMessage, account: string): Promise<{ stored:
   return { stored, linked: stored && Boolean(contact) };
 }
 
-async function classifyPending(limit: number): Promise<{ classified: number; note: string }> {
-  if (!geminiConfigured() || limit <= 0) return { classified: 0, note: "" };
-  const todo = await Message.find({ channel: "gmail", direction: "in", automated: false, "ai.analyzedAt": null, review: { $in: ["pending", "linked"] } })
-    .sort({ receivedAt: -1 })
-    .limit(limit)
-    .lean();
-  let classified = 0;
-  for (const msg of todo) {
-    try {
-      await analyseMessage(msg as MessageDoc);
-      classified++;
-    } catch (err) {
-      if (err instanceof GeminiRateLimited) return { classified, note: err.message };
-      const reason = err instanceof Error ? err.message : "AI sorting failed.";
-      // Record the failure so one bad email does not block the rest; "Sort again" retries it.
-      await Message.updateOne({ _id: msg._id }, { $set: { "ai.analyzedAt": new Date(), "ai.error": reason.slice(0, 300), "ai.model": geminiModel() } });
-      if (/API key|refused|not found/.test(reason)) return { classified, note: reason };
-    }
-  }
-  return { classified, note: "" };
-}
-
-async function analyseMessage(msg: Pick<MessageDoc, "_id" | "fromName" | "fromAddress" | "subject" | "body" | "snippet" | "receivedAt">) {
-  const r = await classifyEmail({
-    fromName: msg.fromName,
-    fromAddress: msg.fromAddress,
-    subject: msg.subject,
-    body: latestPart(msg.body || msg.snippet) || msg.snippet,
-    receivedAt: msg.receivedAt,
-  });
-  await Message.updateOne(
-    { _id: msg._id },
-    { $set: { ai: { ...r, model: geminiModel(), analyzedAt: new Date(), error: "" } } },
-  );
-}
-
 /**
  * One sync step: finds new emails, downloads up to 20, links them to known contacts and has
  * Gemini sort a few. The browser repeats it while `more` is true. Only one step runs at a time.
@@ -433,12 +395,10 @@ export async function syncGmailStep(): Promise<SyncProgress> {
     if (done.length) await Integration.updateOne({ _id: ID }, { $pull: { queue: { $in: done } } });
     p.queued = queue.length - done.length;
 
-    const ai = await classifyPending(CLASSIFY_PER_STEP);
+    const ai = await classifyPending("gmail", CLASSIFY_PER_STEP);
     p.classified = ai.classified;
     p.aiNote = ai.note;
-    p.unsorted = geminiConfigured()
-      ? await Message.countDocuments({ channel: "gmail", direction: "in", automated: false, "ai.analyzedAt": null, review: { $in: ["pending", "linked"] } })
-      : 0;
+    p.unsorted = await countUnsorted("gmail");
     p.more = p.queued > 0 || (p.unsorted > 0 && !ai.note);
 
     await Integration.updateOne(
@@ -511,102 +471,4 @@ export async function listGmailMessages(f: { tab?: string; category?: string; q?
     pages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
     counts: Object.fromEntries(GMAIL_TABS.map((t, i) => [t, counts[i] as number])) as Record<GmailTab, number>,
   };
-}
-
-export async function messagesForContact(contactId: string, channel: "gmail" | "whatsapp", limit = 100) {
-  await connectToDatabase();
-  return Message.find({ channel, contactId: new Types.ObjectId(contactId) }).sort({ receivedAt: -1 }).limit(limit).lean();
-}
-
-async function loadMessage(id: string) {
-  await connectToDatabase();
-  const msg = (await Message.findOne({ _id: new Types.ObjectId(id), channel: "gmail" }).lean()) as MessageDoc | null;
-  if (!msg) throw new HttpError(404, "Email not found.");
-  return msg;
-}
-
-/** Links every other unlinked email from the same sender to this contact. */
-async function linkSender(msg: MessageDoc, contactId: Types.ObjectId) {
-  if (!msg.fromAddress || msg.direction !== "in") return 0;
-  const r = await Message.updateMany(
-    { channel: "gmail", fromAddress: msg.fromAddress, contactId: null, review: "pending", _id: { $ne: msg._id } },
-    { $set: { contactId, review: "linked" } },
-  );
-  return r.modifiedCount;
-}
-
-export async function convertMessage(
-  id: string,
-  input: { contact: ContactInput; lead: Omit<LeadRecordInput, "source" | "sourceRef"> | null },
-  actor: string,
-) {
-  const msg = await loadMessage(id);
-  if (msg.review === "imported") throw new HttpError(409, "This email has already been added to the CRM.");
-  if (msg.direction !== "in") throw new HttpError(422, "Only received emails can be added as a contact.");
-
-  const { contact, created } = await upsertContact(
-    { ...input.contact, source: "gmail" },
-    { actor, activityDescription: `Added from the email “${msg.subject}”.` },
-  );
-  let leadId: Types.ObjectId | null = null;
-  if (input.lead) {
-    const lead = await createLeadForContact(contact, { ...input.lead, source: "gmail", sourceRef: { kind: "gmail", id: msg.externalId } }, actor);
-    leadId = lead._id;
-  }
-  await Message.updateOne(
-    { _id: msg._id },
-    { $set: { review: "imported", contactId: contact._id, leadId, reviewedAt: new Date(), reviewedBy: actor } },
-  );
-  const alsoLinked = await linkSender(msg, contact._id);
-  await logActivity({
-    type: "gmail.imported",
-    contactId: contact._id,
-    leadId,
-    source: "gmail",
-    description: msg.subject,
-    ref: { kind: "message", id: msg._id.toString() },
-    actor,
-    at: msg.receivedAt,
-  });
-  return { contactId: contact._id.toString(), leadId: leadId?.toString() ?? null, createdContact: created, alsoLinked };
-}
-
-export async function linkMessage(id: string, contactId: string, actor: string) {
-  const msg = await loadMessage(id);
-  const contact = await Contact.findById(contactId).lean();
-  if (!contact) throw new HttpError(404, "Contact not found.");
-  await Message.updateOne({ _id: msg._id }, { $set: { contactId: contact._id, review: "linked", reviewedAt: new Date(), reviewedBy: actor } });
-  const alsoLinked = await linkSender(msg, contact._id);
-  await logActivity({
-    type: "gmail.imported",
-    contactId: contact._id,
-    source: "gmail",
-    description: msg.subject,
-    ref: { kind: "message", id: msg._id.toString() },
-    actor,
-    at: msg.receivedAt,
-  });
-  return { contactId: contact._id.toString(), alsoLinked };
-}
-
-export async function setMessageReview(id: string, action: "ignore" | "restore", actor: string) {
-  const msg = await loadMessage(id);
-  if (action === "ignore") {
-    if (msg.review === "imported") throw new HttpError(409, "This email is already in the CRM.");
-    await Message.updateOne({ _id: msg._id }, { $set: { review: "ignored", reviewedAt: new Date(), reviewedBy: actor } });
-  } else {
-    await Message.updateOne({ _id: msg._id }, { $set: { review: msg.contactId ? "linked" : "pending", reviewedAt: null, reviewedBy: "" } });
-  }
-}
-
-export async function reclassifyMessage(id: string) {
-  if (!geminiConfigured()) throw new HttpError(409, "AI sorting is not set up (GEMINI_API_KEY).");
-  const msg = await loadMessage(id);
-  if (msg.direction !== "in") throw new HttpError(422, "Only received emails are sorted.");
-  try {
-    await analyseMessage(msg);
-  } catch (err) {
-    if (err instanceof GeminiRateLimited) throw new HttpError(429, "Gemini's rate limit was reached. Please try again in a minute.");
-    throw new HttpError(502, err instanceof Error ? err.message : "AI sorting failed.");
-  }
 }
