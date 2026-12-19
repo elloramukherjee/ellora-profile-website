@@ -18,7 +18,7 @@ export const siteConfig = {
     whatsapp: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "",
     // Shown in the contact section and footer, and used in search-engine data.
     location: "Old Madras Road, Bangalore, India",
-    locationNote: "Working with clients in Bangalore and remotely worldwide",
+    locationNote: "Bangalore-based. Available globally.",
   },
   social: {
     linkedin: process.env.NEXT_PUBLIC_LINKEDIN_URL || "https://www.linkedin.com/in/ellora-mukherjee-10817132/",

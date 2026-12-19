@@ -20,7 +20,7 @@ export function TestimonialsSection() {
           <Quote size={34} strokeWidth={1} className="mx-auto text-accent" aria-hidden />
           <p className="eyebrow mt-8 justify-center !text-accent-light">Client stories</p>
           <h2 id="testimonials-title" className="mt-4 text-3xl leading-tight !text-white md:text-[2.6rem]">
-            Your project could be the <em className="font-normal text-accent-light">next story</em> told here.
+            Let&rsquo;s turn your vision into our <em className="font-normal text-accent-light">next featured success</em>.
           </h2>
           <p className="mx-auto mt-6 max-w-xl leading-relaxed text-white/70">
             I&rsquo;m building long-term relationships with businesses that want practical, well-crafted technology. If
